@@ -10,7 +10,7 @@
     "build-storybook": "storybook build --quiet",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "selfie": "node --disable-warning=ExperimentalWarning ../selfie-hackathon/cli/src/main.ts",
+    "selfie": "node --disable-warning=ExperimentalWarning ../selfie/cli/src/main.ts",
     "fixture:self": "bun scripts/fixture-self.ts"
   },
   "dependencies": {
