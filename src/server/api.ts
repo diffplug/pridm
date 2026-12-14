@@ -5,6 +5,7 @@
 //   GET /api/deltas/:id              DeltaOverview
 //   GET /api/deltas/:id/:category    CategoryDiff
 //   POST /api/focus/:id              body {"focus": "pinned" | "normal" | "muted"}
+//   POST /api/show                   body {"target": "...", "cwd": "..."}, only as a Dor Tool
 //
 // Ids contain "/" and ":", so they're URL-encoded. The server is long-lived:
 // it remembers how to re-read each delta from the last listing, but every
@@ -16,7 +17,7 @@ import type { CategoryDiff, DeltaId, DeltaList, DeltaOverview, DeltaSummary, Foc
 import { sectionOrder } from '../shared/classify.ts';
 import { buildOverview, categoryDiff, categoryStats } from '../shared/overview.ts';
 import { categoryConfig, setFocus, state } from './config.ts';
-import { inspect, localDelta, plan, prOnlyDelta, scan, unavailableDelta, type LocalDelta } from './discover.ts';
+import { findDelta, inspect, localDelta, plan, prOnlyDelta, scan, unavailableDelta, type LocalDelta } from './discover.ts';
 import { openPrs, type OpenPr } from './prs.ts';
 import { fileChange, fileStats } from './sources/git.ts';
 
@@ -88,10 +89,14 @@ async function overview(id: DeltaId): Promise<DeltaOverview> {
 
 const FOCUSES: Focus[] = ['pinned', 'normal', 'muted'];
 
-async function focus(id: DeltaId, req: IncomingMessage): Promise<{ id: DeltaId; focus: Focus }> {
+async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   let raw = '';
   for await (const chunk of req) raw += chunk;
-  const f = (JSON.parse(raw || '{}') as { focus?: unknown }).focus;
+  return JSON.parse(raw || '{}') as Record<string, unknown>;
+}
+
+async function focus(id: DeltaId, req: IncomingMessage): Promise<{ id: DeltaId; focus: Focus }> {
+  const f = (await readBody(req)).focus;
   if (!FOCUSES.includes(f as Focus)) throw new HttpError(400, `focus must be one of ${FOCUSES.join(', ')}`);
   setFocus(id, f as Focus);
   return { id, focus: f as Focus };
@@ -104,6 +109,19 @@ async function diff(id: DeltaId, category: string): Promise<CategoryDiff> {
   return categoryDiff(id, category, files);
 }
 
+// Finds the delta that show.ts asks for, and moves the page to it.
+async function show(req: IncomingMessage, go: (id: DeltaId) => void): Promise<{ id: DeltaId; title: string }> {
+  const { target, cwd } = await readBody(req);
+  if (typeof target !== 'string' || typeof cwd !== 'string') throw new HttpError(400, 'target and cwd must be strings');
+  // Only a PR's URL makes sense outside a checkout.
+  const [here, list] = await Promise.all([inspect(cwd).catch(() => null), deltas()]);
+  const found = findDelta(list.deltas, target, here);
+  if (!found) throw new HttpError(404, [`${target || cwd} isn't one of your open PRs or a checkout with changes.`, ...list.warnings].join('\n'));
+  if (found.unavailable) throw new HttpError(404, found.unavailable);
+  go(found.delta.id);
+  return { id: found.delta.id, title: found.delta.title };
+}
+
 class HttpError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -113,11 +131,13 @@ class HttpError extends Error {
 }
 
 // `path` is what follows /api: /deltas, /deltas/<id>, /deltas/<id>/<category>
-export async function handle(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+// `go` moves the page to a delta, where something can.
+export async function handle(req: IncomingMessage, res: ServerResponse, path: string, go?: (id: DeltaId) => void): Promise<void> {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   let body: unknown;
   try {
     if (req.method === 'POST' && parts[0] === 'focus' && parts.length === 2) body = await focus(parts[1]!, req);
+    else if (req.method === 'POST' && path === '/show' && go) body = await show(req, go);
     else if (req.method !== 'GET' || parts[0] !== 'deltas' || parts.length > 3) throw new HttpError(404, `No route ${req.method} ${path}`);
     else if (parts.length === 1) body = await deltas();
     else if (parts.length === 2) body = await overview(parts[1]!);

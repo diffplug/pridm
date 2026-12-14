@@ -31,6 +31,14 @@ tools:
     from: /path/to/pridm
 ```
 
+To go straight to one change, in the priδm already open in your Workspace (or a new one, if there's none):
+
+```sh
+node /path/to/pridm/src/server/show.ts https://github.com/diffplug/pridm/pull/9
+```
+
+It also takes a PR number or a branch, in the repo of the folder you run it from, and with nothing it shows the checkout you're in. It can show your open PRs and local checkouts with changes, like the dashboard.
+
 Without Dormouse, `bun run start` prints an address to open in a browser.
 
 ## Specs

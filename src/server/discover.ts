@@ -4,7 +4,7 @@
 
 import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { BulkDelta, CategoryConfig, CategoryGlobs, DeltaId, FileStat, LocalCheckout, PullRequest, RepoKey } from '../types.ts';
+import type { BulkDelta, CategoryConfig, CategoryGlobs, DeltaId, DeltaSummary, FileStat, LocalCheckout, PullRequest, RepoKey } from '../types.ts';
 import { globsFor } from './config.ts';
 import { git, tryGit } from './exec.ts';
 import { normalizeOrigin } from './origin.ts';
@@ -130,6 +130,22 @@ export function toPullRequest(pr: OpenPr): PullRequest {
     headSha: pr.headSha,
     updatedAt: pr.updatedAt,
   };
+}
+
+// The delta a person or an agent named, from a checkout: a PR's URL, a PR's
+// number or a branch in that checkout's repo, or '' for the checkout itself.
+export function findDelta(deltas: DeltaSummary[], target: string, here: Pick<Checkout, 'id' | 'repo' | 'remotes'> | null): DeltaSummary | undefined {
+  const url = /^https:\/\/[^/]+\/[^/]+\/[^/]+\/pull\/\d+/.exec(target)?.[0];
+  if (url) return deltas.find((s) => s.delta.pr?.url === url);
+  if (!here) return undefined;
+  if (!target) return deltas.find((s) => s.delta.id === here.id);
+  // The checkout's own repo first, then its other remotes: a fork's PRs are in the repo it was forked from.
+  const number = /^#?(\d+)$/.exec(target)?.[1];
+  for (const repo of [here.repo, ...here.remotes.keys()]) {
+    const found = deltas.find((s) => s.delta.repo === repo && (number ? s.delta.pr?.number === Number(number) : s.delta.branch === target));
+    if (found) return found;
+  }
+  return undefined;
 }
 
 // ─── Building deltas ─────────────────────────────────────────

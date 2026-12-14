@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { reply, resolveInside, startToolServer, type ToolServer } from '@dor-tools/scaffold/server';
 import { HttpError, pathSegments } from '@dor-tools/scaffold/shared';
+import type { DeltaId } from '../types.ts';
 import { handle } from './api.ts';
 
 // Inline scripts are for Dormouse, which adds one to carry its theme to the page.
@@ -29,7 +30,7 @@ const TYPES: Record<string, string> = {
   '.ttf': 'font/ttf',
 };
 
-export function startPridm(dist: string, release?: () => Promise<void>): Promise<ToolServer> {
+export function startPridm(dist: string, { go, release }: { go?: (id: DeltaId) => void; release?: () => Promise<void> } = {}): Promise<ToolServer> {
   return startToolServer({
     csp: CSP,
     post: true,
@@ -37,7 +38,7 @@ export function startPridm(dist: string, release?: () => Promise<void>): Promise
     release,
     route: async (req, res, prefix) => {
       const path = req.url!.slice(prefix.length).split('?')[0]!;
-      if (path.startsWith('api/')) return handle(req, res, path.slice('api'.length));
+      if (path.startsWith('api/')) return handle(req, res, path.slice('api'.length), go);
       if (req.method === 'POST') throw new HttpError(404);
       const segments = pathSegments(path || 'index.html', { strict: true });
       const file = segments && resolveInside(dist, segments);
