@@ -44,7 +44,12 @@ function fail(message: string): never {
 const find = (): Surface | undefined => (dor('list').surfaces as Surface[]).find((s) => s.tool_name === 'pridm');
 
 let surface = find();
-if (!surface) dor('tool', '--cwd', root, 'pridm');
+if (!surface) {
+  // Dormouse counts the user file's pridm and this project's as two Tools, so start the
+  // user file's if there is one: then `dor tool pridm` in any other project reuses it.
+  const installed = (dor('tool', '--list', '--global').tools as { name: string }[]).some((t) => t.name === 'pridm');
+  dor('tool', ...(installed ? ['--global'] : ['--cwd', root]), 'pridm');
+}
 else if (surface.view === 'minimized') dor('set', surface.id, '--view', 'paned');
 
 // A new one may build the page first.
