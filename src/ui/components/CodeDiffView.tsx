@@ -4,7 +4,7 @@ import type { editor } from 'monaco-editor';
 import { structuredPatch } from 'diff';
 import '../monaco.ts';
 import type { CodeDiff } from '../../types.ts';
-import { defineMonacoTheme, monacoThemeName, useIsDark } from '../theme.ts';
+import { defineMonacoTheme, useIsDark, useMonacoTheme } from '../theme.ts';
 
 const LINE_HEIGHT = 19;
 const MIN_HEIGHT = 3 * LINE_HEIGHT;
@@ -46,14 +46,11 @@ const SHARED_OPTIONS: editor.IEditorOptions = {
 function WholeFileView({ text, language, side }: { text: string; language: string; side: 'added' | 'deleted' }) {
   const dark = useIsDark();
   const monaco = useMonaco();
+  const theme = useMonacoTheme(monaco);
   const [ref, near] = useNearScreen<HTMLDivElement>();
   const tokenizerReady = useTokenizer(monaco, language);
   const [drawn, setDrawn] = useState(false);
   const [height, setHeight] = useState(() => estimateHeight({ kind: 'code', language, original: '', modified: text }));
-
-  useEffect(() => {
-    if (monaco) monaco.editor.setTheme(defineMonacoTheme(monaco, dark));
-  }, [monaco, dark]);
 
   const onMount = (ed: editor.IStandaloneCodeEditor) => {
     const resize = () => setHeight(Math.max(MIN_HEIGHT, ed.getContentHeight()));
@@ -79,7 +76,7 @@ function WholeFileView({ text, language, side }: { text: string; language: strin
         <Editor
           value={text}
           language={language}
-          theme={monacoThemeName(dark)}
+          theme={theme}
           beforeMount={(m: Monaco) => defineMonacoTheme(m, dark)}
           onMount={onMount}
           options={SHARED_OPTIONS}
@@ -92,15 +89,11 @@ function WholeFileView({ text, language, side }: { text: string; language: strin
 function DiffView({ diff }: { diff: CodeDiff }) {
   const dark = useIsDark();
   const monaco = useMonaco();
+  const theme = useMonacoTheme(monaco);
   const [ref, near] = useNearScreen<HTMLDivElement>();
   const tokenizerReady = useTokenizer(monaco, diff.language);
   const [drawn, setDrawn] = useState(false);
   const [height, setHeight] = useState(() => estimateFoldedHeight(diff));
-
-  // Re-read Primer's colors whenever light/dark changes.
-  useEffect(() => {
-    if (monaco) monaco.editor.setTheme(defineMonacoTheme(monaco, dark));
-  }, [monaco, dark]);
 
   const onMount = (ed: editor.IStandaloneDiffEditor) => {
     const modified = ed.getModifiedEditor();
@@ -133,7 +126,7 @@ function DiffView({ diff }: { diff: CodeDiff }) {
           original={diff.original}
           modified={diff.modified}
           language={diff.language}
-          theme={monacoThemeName(dark)}
+          theme={theme}
           beforeMount={(m: Monaco) => defineMonacoTheme(m, dark)}
           onMount={onMount}
           options={{

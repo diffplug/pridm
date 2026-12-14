@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { dark, waitForDiffs } from '../stories.ts';
+import { dark, hosted, waitForDiffs } from '../stories.ts';
 import { MarkdownDiffView } from './MarkdownDiffView.tsx';
 import { longSpec, markdownCases, markdownFile, realSpec } from '../fixtures/files.ts';
 import type { MarkdownDiff } from '../../types.ts';
@@ -46,3 +46,6 @@ export const BlockDeletedDark = dark(BlockDeleted);
 export const CodeBlockChangedDark = dark(CodeBlockChanged);
 export const TableChangedDark = dark(TableChanged);
 export const FormattingDark = dark(Formatting);
+
+export const RealSpecKimbie = hosted(RealSpec, 'Kimbie Dark');
+export const RealSpecSolarizedLight = hosted(RealSpec, 'Solarized Light');

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { dark, waitForDiffs } from '../stories.ts';
+import { dark, hosted, waitForDiffs } from '../stories.ts';
 import { Dashboard } from './Dashboard.tsx';
 import { summaries } from '../fixtures/summaries.ts';
 
@@ -16,3 +16,6 @@ export const Empty: Story = { args: { summaries: [] } };
 
 export const SeveralDark = dark(Several);
 export const EmptyDark = dark(Empty);
+
+export const SeveralKimbie = hosted(Several, 'Kimbie Dark');
+export const SeveralSolarizedLight = hosted(Several, 'Solarized Light');

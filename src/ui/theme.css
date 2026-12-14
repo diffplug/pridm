@@ -12,6 +12,24 @@
   --pridm-section-header-height: 34px;
 }
 
+/* In Dormouse, its theme's colors, which it puts on <html> as --vscode-* along with a vscode-*
+   class. Everything in pridm is drawn from Primer's variables, so setting those here is enough.
+   Primer's red and green stay, so a diff looks like GitHub's in any theme. Grays are mixed from
+   the theme's own text and background, so they show on any of them. */
+html[data-color-mode][data-light-theme][class*='vscode-'] {
+  --bgColor-default: var(--vscode-editor-background);
+  --fgColor-default: var(--vscode-editor-foreground);
+  --bgColor-muted: color-mix(in srgb, var(--vscode-editor-foreground) 6%, var(--vscode-editor-background));
+  --fgColor-muted: color-mix(in srgb, var(--vscode-editor-foreground) 80%, var(--vscode-editor-background));
+  --borderColor-muted: color-mix(in srgb, var(--vscode-editor-foreground) 13%, var(--vscode-editor-background));
+  --borderColor-default: color-mix(in srgb, var(--vscode-editor-foreground) 20%, var(--vscode-editor-background));
+  --borderColor-emphasis: color-mix(in srgb, var(--vscode-editor-foreground) 40%, var(--vscode-editor-background));
+  --fgColor-accent: var(--vscode-textLink-foreground);
+  --bgColor-accent-muted: color-mix(in srgb, var(--vscode-textLink-foreground) 12%, var(--vscode-editor-background));
+  --bgColor-accent-emphasis: var(--vscode-button-background);
+  --fgColor-onEmphasis: var(--vscode-button-foreground);
+}
+
 html,
 body {
   margin: 0;
@@ -140,6 +158,17 @@ body {
 }
 
 /* ─── Markdown diff ───────────────────────────────────────── */
+
+/* MDXEditor has a palette of its own. In Dormouse's theme, point it at the page's. */
+html[data-color-mode][data-light-theme][class*='vscode-'] .mdxeditor {
+  --baseBase: var(--bgColor-default);
+  --baseBgSubtle: var(--bgColor-default);
+  --baseBg: var(--bgColor-muted);
+  --baseLine: var(--borderColor-muted);
+  --baseBorder: var(--borderColor-default);
+  --baseText: var(--fgColor-muted);
+  --baseTextContrast: var(--fgColor-default);
+}
 
 .pridm-md {
   padding: 4px 16px;
