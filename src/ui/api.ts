@@ -1,10 +1,11 @@
-// Fetches from the server's /api routes. See src/server/api.ts.
+// Fetches from the server's /api routes. See src/server/api.ts. The addresses are
+// relative, because the Dor Tool serves the page under an unguessable path.
 
 import { useEffect, useState } from 'react';
 import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus } from '../types.ts';
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/${path}`);
+  const res = await fetch(`api/${path}`);
   const body = await res.json();
   if (!res.ok) throw new ApiError(body.error ?? `${res.status} ${res.statusText}`);
   return body as T;
@@ -20,7 +21,7 @@ export const api = {
   overview: (deltaId: DeltaId) => get<DeltaOverview>(`deltas/${id(deltaId)}`),
   diff: (deltaId: DeltaId, category: Category) => get<CategoryDiff>(`deltas/${id(deltaId)}/${encodeURIComponent(category)}`),
   setFocus: async (deltaId: DeltaId, focus: Focus) => {
-    const res = await fetch(`/api/focus/${id(deltaId)}`, { method: 'PUT', body: JSON.stringify({ focus }) });
+    const res = await fetch(`api/focus/${id(deltaId)}`, { method: 'POST', body: JSON.stringify({ focus }) });
     if (!res.ok) throw new Error((await res.json()).error ?? res.statusText);
   },
 };
