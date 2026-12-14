@@ -142,7 +142,7 @@ function DeltaPage({ id, open, setOpen }: { id: DeltaId; open: Category[]; setOp
         open={open}
         diffs={diffs}
         onToggle={(category, isOpen) => setOpen(isOpen ? [...open, category] : open.filter((c) => c !== category))}
-        onFocus={(f) => setFocus(id, f)}
+        onFocus={overview.value.focus && ((f) => setFocus(id, f))}
       />
     </>
   );

@@ -32,6 +32,7 @@ src/
     language.ts            Monaco language ids by file extension
   server/
     main.ts                `dor tool pridm`: build if needed, serve, announce
+    show.ts                shows one change in the pridm that's already open
     tool.ts                the Dor Tool's server: the built page and /api (tested)
     api.ts                 the /api routes, and the Vite plugin that serves them in dev
     exec.ts                run git / gh / dor, in parallel with a limit
@@ -69,6 +70,7 @@ test/
 | `GET /api/deltas/:id` | `DeltaOverview` |
 | `GET /api/deltas/:id/:category` | `CategoryDiff` |
 | `POST /api/focus/:id` | body `{"focus": "pinned" \| "normal" \| "muted"}`; saved in `~/.pridm/state.json` |
+| `POST /api/show` | body `{"target": "<any PR's URL or number, a branch, or empty>", "cwd": "..."}`; moves the Tool's page to that delta. Only as a Dor Tool |
 
 Ids contain `/` and `:`, so they're URL-encoded.
 
@@ -79,6 +81,7 @@ Ids contain `/` and `:`, so they're URL-encoded.
 - **It builds the page when its source is newer than `dist/`**, which takes about 8 seconds, and otherwise starts at once. After editing pridm, restart the Tool to see the change, or use `bun run dev`.
 - **Every address is under a random path, made fresh each run**, and a request from another site is refused, because the page shows code from private repos. So the page only uses relative addresses (`base: './'` in `vite.config.ts`, `api/…` in `src/ui/api.ts`). The guard allows `GET` and `POST` only.
 - **It announces its port under the run's key**, `DOR_TOOL_KEY`. Importing the scaffold takes the key out of the environment, so `git` and `gh` never inherit it; `exec.ts` reads the environment when it runs a command, not when it loads.
+- **One pridm per Workspace, reused for every change.** `show.ts` finds it with `dor list`, or starts it, and posts to `/api/show`. The server then announces a new `path`, and Dormouse moves the page there. `dor tool pridm <PR>` can't do this: when the Tool is already running, Dormouse shows it and drops the arguments.
 - **Light or dark follows Dormouse's theme**, or the system's outside it. The colors are still Primer's.
 - **It doesn't report unsaved changes or announce `save`**: pins and mutes are saved as they're made. It doesn't announce `dehydrate` either, so Dormouse never stops it while it's out of sight.
 

@@ -5,6 +5,7 @@
 //   GET /api/deltas/:id              DeltaOverview
 //   GET /api/deltas/:id/:category    CategoryDiff
 //   POST /api/focus/:id              body {"focus": "pinned" | "normal" | "muted"}
+//   POST /api/show                   body {"target": "...", "cwd": "..."}, only as a Dor Tool
 //
 // Ids contain "/" and ":", so they're URL-encoded. The server is long-lived:
 // it remembers how to re-read each delta from the last listing, but every
@@ -12,12 +13,15 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
-import type { CategoryDiff, DeltaId, DeltaList, DeltaOverview, DeltaSummary, Focus } from '../types.ts';
+import type { BulkDelta, CategoryDiff, DeltaId, DeltaList, DeltaOverview, DeltaSummary, Focus, RepoKey } from '../types.ts';
 import { sectionOrder } from '../shared/classify.ts';
 import { buildOverview, categoryDiff, categoryStats } from '../shared/overview.ts';
 import { categoryConfig, setFocus, state } from './config.ts';
-import { inspect, localDelta, plan, prOnlyDelta, scan, unavailableDelta, type LocalDelta } from './discover.ts';
-import { openPrs, type OpenPr } from './prs.ts';
+import {
+  cloneFor, findDelta, inspect, localDelta, notCloned, numberedId, parseNumberedId, plan, prOnlyDelta, prsNamed, scan, unavailableDelta,
+  type Checkout, type LocalDelta,
+} from './discover.ts';
+import { onePr, openPrs, type Pr } from './prs.ts';
 import { fileChange, fileStats } from './sources/git.ts';
 
 // How to re-read each delta from the last listing.
@@ -29,7 +33,7 @@ async function deltas(): Promise<DeltaList> {
   const warnings: string[] = [];
   const [checkouts, prs] = await Promise.all([
     scan(s.scanRoots),
-    openPrs().catch((e: Error & { stderr?: string }): OpenPr[] => {
+    openPrs().catch((e: Error & { stderr?: string }): Pr[] => {
       warnings.push(`Couldn't load your PRs, so only local checkouts are shown: ${(e.stderr || e.message).trim()}`);
       return [];
     }),
@@ -72,6 +76,8 @@ async function deltas(): Promise<DeltaList> {
 
 // Re-reads one delta, so it reflects edits made since the last listing.
 async function fresh(id: DeltaId): Promise<LocalDelta> {
+  const numbered = parseNumberedId(id);
+  if (numbered) return freshPr(numbered.repo, numbered.number);
   if (!readers.has(id)) await deltas();
   const read = readers.get(id);
   if (!read) throw new HttpError(404, `It isn't in your checkouts or open PRs any more. Maybe it was merged, or its checkout moved to another branch.`);
@@ -81,17 +87,44 @@ async function fresh(id: DeltaId): Promise<LocalDelta> {
   return d;
 }
 
+// A PR that isn't in the listing: merged, closed, or someone else's. A merged or
+// closed PR doesn't change, so it's only looked up once.
+const settled = new Map<DeltaId, { pr: Pr; clone: Checkout }>();
+
+async function freshPr(repo: RepoKey, number: number): Promise<LocalDelta> {
+  const id = numberedId(repo, number);
+  const { pr, clone } = settled.get(id) ?? (await lookUp(repo, number));
+  const d = await prOnlyDelta(pr, clone, categoryConfig(), id);
+  if (typeof d === 'string') throw new HttpError(503, d);
+  if (pr.state === 'merged' || pr.state === 'closed') settled.set(id, { pr, clone });
+  return d;
+}
+
+async function lookUp(repo: RepoKey, number: number): Promise<{ pr: Pr; clone: Checkout }> {
+  const [pr, checkouts] = await Promise.all([onePr(repo, number), scan(state().scanRoots)]);
+  if (!pr) throw new HttpError(404, `There's no PR #${number} in ${repo}, or you can't see it.`);
+  const clone = cloneFor(checkouts, repo);
+  if (!clone) throw new HttpError(404, `${notCloned(repo)}.`);
+  return { pr, clone };
+}
+
 async function overview(id: DeltaId): Promise<DeltaOverview> {
   const d = await fresh(id);
-  return { ...buildOverview(d.delta, d.stats, sectionOrder(d.globs)), focus: state().focus[id] ?? 'normal' };
+  const o = buildOverview(d.delta, d.stats, sectionOrder(d.globs));
+  // Pinning and muting are for the dashboard, which doesn't list these.
+  return parseNumberedId(id) ? o : { ...o, focus: state().focus[id] ?? 'normal' };
 }
 
 const FOCUSES: Focus[] = ['pinned', 'normal', 'muted'];
 
-async function focus(id: DeltaId, req: IncomingMessage): Promise<{ id: DeltaId; focus: Focus }> {
+async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   let raw = '';
   for await (const chunk of req) raw += chunk;
-  const f = (JSON.parse(raw || '{}') as { focus?: unknown }).focus;
+  return JSON.parse(raw || '{}') as Record<string, unknown>;
+}
+
+async function focus(id: DeltaId, req: IncomingMessage): Promise<{ id: DeltaId; focus: Focus }> {
+  const f = (await readBody(req)).focus;
   if (!FOCUSES.includes(f as Focus)) throw new HttpError(400, `focus must be one of ${FOCUSES.join(', ')}`);
   setFocus(id, f as Focus);
   return { id, focus: f as Focus };
@@ -104,6 +137,33 @@ async function diff(id: DeltaId, category: string): Promise<CategoryDiff> {
   return categoryDiff(id, category, files);
 }
 
+// Finds the delta that show.ts asks for, and moves the page to it.
+async function show(req: IncomingMessage, go: (id: DeltaId) => void): Promise<{ id: DeltaId; title: string }> {
+  const { target, cwd } = await readBody(req);
+  if (typeof target !== 'string' || typeof cwd !== 'string') throw new HttpError(400, 'target and cwd must be strings');
+  // Only a PR's URL makes sense outside a checkout.
+  const [here, list] = await Promise.all([inspect(cwd).catch(() => null), deltas()]);
+  const found = findDelta(list.deltas, target, here);
+  if (found?.unavailable) throw new HttpError(404, found.unavailable);
+  const delta = found?.delta ?? (await unlisted(target, here));
+  if (!delta) throw new HttpError(404, [`${target || cwd} isn't a PR, or a checkout with changes.`, ...list.warnings].join('\n'));
+  go(delta.id);
+  return { id: delta.id, title: delta.title };
+}
+
+async function unlisted(target: string, here: Parameters<typeof prsNamed>[1]): Promise<BulkDelta | null> {
+  let missing: unknown = null;
+  for (const { repo, number } of prsNamed(target, here)) {
+    try {
+      return (await freshPr(repo, number)).delta;
+    } catch (e) {
+      missing ??= e;
+    }
+  }
+  if (missing) throw missing;
+  return null;
+}
+
 class HttpError extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
@@ -113,11 +173,13 @@ class HttpError extends Error {
 }
 
 // `path` is what follows /api: /deltas, /deltas/<id>, /deltas/<id>/<category>
-export async function handle(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
+// `go` moves the page to a delta, where something can.
+export async function handle(req: IncomingMessage, res: ServerResponse, path: string, go?: (id: DeltaId) => void): Promise<void> {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   let body: unknown;
   try {
     if (req.method === 'POST' && parts[0] === 'focus' && parts.length === 2) body = await focus(parts[1]!, req);
+    else if (req.method === 'POST' && path === '/show' && go) body = await show(req, go);
     else if (req.method !== 'GET' || parts[0] !== 'deltas' || parts.length > 3) throw new HttpError(404, `No route ${req.method} ${path}`);
     else if (parts.length === 1) body = await deltas();
     else if (parts.length === 2) body = await overview(parts[1]!);

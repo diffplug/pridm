@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { plan, type Checkout } from '../src/server/discover.ts';
-import type { OpenPr } from '../src/server/prs.ts';
+import type { Pr } from '../src/server/prs.ts';
 
 const checkout = (repo: string, branch: string | null, remotes: Record<string, string> = {}): Checkout => ({
   top: `/p/${repo.split('/').pop()}-${branch}`,
@@ -12,9 +12,9 @@ const checkout = (repo: string, branch: string | null, remotes: Record<string, s
   remotes: new Map([[repo, 'origin'], ...Object.entries(remotes)]),
 });
 
-const pr = (repo: string, headRef: string, headRepo = repo): OpenPr => ({
+const pr = (repo: string, headRef: string, headRepo = repo): Pr => ({
   repo, headRepo, headRef, repoUrl: `https://${repo}`, number: 1, title: 't', url: 'u', author: 'a',
-  isDraft: false, updatedAt: '', headSha: 'h', baseRef: 'main', baseSha: 'b',
+  state: 'open', updatedAt: '', headSha: 'h', baseRef: 'main', baseSha: 'b',
 });
 
 const kinds = (plans: ReturnType<typeof plan>) =>

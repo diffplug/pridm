@@ -47,7 +47,8 @@ function DeltaHeader({ overview, onFocus }: { overview: DeltaOverview; onFocus?:
       </a>,
     );
   else facts.push(<span key="nopr">no PR yet</span>);
-  if (!local) facts.push(<span key="local">not checked out</span>);
+  const done = pr?.state === 'merged' || pr?.state === 'closed';
+  if (!local && !done) facts.push(<span key="local">not checked out</span>);
   if (uncommitted > 0) facts.push(<span key="unc" className="pridm-attention">{uncommitted} uncommitted</span>);
   if (local && !local.upstream) facts.push(<span key="never" className="pridm-attention">never pushed</span>);
   if (local?.upstream && local.upstream.ahead > 0)

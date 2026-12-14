@@ -23,6 +23,8 @@ interface BulkDelta {
 
 // "<repoKey>:<branch>", e.g. "github.com/diffplug/spotless:feat/x".
 // Detached HEAD uses "<repoKey>@<worktree path>".
+// A PR that isn't in the listing (merged, closed, or someone else's) uses
+// "<repoKey>#<number>", since its branch may have been merged more than once.
 // Known gap: PRs from two forks with the same branch name collide. Fine for "my PRs".
 type DeltaId = string;
 
@@ -117,7 +119,7 @@ interface DeltaList {
 
 interface DeltaOverview {
   delta: BulkDelta;
-  focus?: Focus;             // set by the server; fixtures can leave it out
+  focus?: Focus;             // left out for a delta that isn't on the dashboard, which can't be pinned or muted
   categories: (CategoryStat & { files: FileStat[] })[]; // shown in each collapsed header
 }
 
