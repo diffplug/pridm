@@ -31,6 +31,8 @@ tools:
     from: /path/to/pridm
 ```
 
+It runs whatever that checkout has checked out. Inside the checkout itself, use `dor tool --global pridm`: there, plain `dor tool pridm` is the project's own entry, which Dormouse counts as a separate Tool and opens in a second pane.
+
 To go straight to one change, in the priδm already open in your Workspace (or a new one, if there's none):
 
 ```sh
