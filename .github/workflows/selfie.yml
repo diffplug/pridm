@@ -1,4 +1,4 @@
-# Renders every story of every pushed commit, and uploads the batch to hackathon.selfie.dev,
+# Renders every story of every pushed commit, and uploads the batch to app.selfie.dev,
 # which gives the commit a `selfie` status. See specs/ui/storybook.md -> Selfie.
 name: Selfie
 on:
@@ -18,7 +18,7 @@ jobs:
           node-version: 26
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
-      # Pinned to the commit the server at hackathon.selfie.dev was deployed from.
-      - uses: diffplug/selfie-hackathon/.github/actions/selfie@33fdf999b97004773b800054eae5ba8213f3a08b
+      # Pinned to the release app.selfie.dev runs.
+      - uses: diffplug/selfie/.github/actions/selfie@6241c465e6afbb7c32bdbdafda531dcc4c9f7db3 # app/2026-12-05--r3
         with:
           upload-token: ${{ secrets.SELFIE_UPLOAD_TOKEN }}
