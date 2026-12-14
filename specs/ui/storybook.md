@@ -9,7 +9,7 @@ This works because components only take data as props, and fetching happens in a
 - **Dashboard row:** local only, PR only, draft PR, PR not cloned, both; uncommitted changes; local commits not pushed; pinned and muted; one category empty.
 - **Pin and mute buttons:** normal, pinned, muted; also in the delta header.
 - **Category counts:** the default categories, a single category, a custom category, many categories, an empty delta.
-- **Category section:** collapsed (totals only), expanded with every file collapsed, loading, a custom category.
+- **Category section:** collapsed (totals only), expanded with every file expanded, some collapsed, and all collapsed; loading, a custom category. A section closed and reopened after collapsing files, in the delta view.
 - **File diff:** collapsed, expanded, loading.
 - **Delta header:** a merged PR, with no pin or mute buttons.
 - **Expandos:** an expand bar between changes, at the top, at the bottom; a long spec folded, expanded down once, expanded all.

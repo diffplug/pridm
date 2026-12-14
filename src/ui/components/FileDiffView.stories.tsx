@@ -1,19 +1,26 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { dark, waitForDiffs } from '../stories.ts';
-import { FileDiffView } from './FileDiffView.tsx';
+import { FileDiffView, type FileDiffViewProps } from './FileDiffView.tsx';
 import { binary, codeAdded, codeDeleted, codeRenamed, codeUncommitted, realCode, realSpec } from '../fixtures/files.ts';
 import { toStat } from '../../shared/overview.ts';
 
-const meta: Meta<typeof FileDiffView> = {
+// Keeps whether it's open.
+function Interactive({ file, initiallyOpen }: { file: FileDiffViewProps['file']; initiallyOpen: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
+  return <FileDiffView file={file} open={open} onToggle={setOpen} />;
+}
+
+const meta: Meta<typeof Interactive> = {
   title: 'Diffs/FileDiffView',
-  component: FileDiffView,
-  args: { defaultOpen: true },
+  component: Interactive,
+  args: { initiallyOpen: true },
   play: waitForDiffs,
 };
 export default meta;
-type Story = StoryObj<typeof FileDiffView>;
+type Story = StoryObj<typeof Interactive>;
 
-export const Collapsed: Story = { args: { file: realSpec, defaultOpen: false } };
+export const Collapsed: Story = { args: { file: realSpec, initiallyOpen: false } };
 export const Markdown: Story = { args: { file: realSpec } };
 export const Code: Story = { args: { file: realCode } };
 export const Added: Story = { args: { file: codeAdded } };
