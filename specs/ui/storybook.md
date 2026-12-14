@@ -17,6 +17,7 @@ This works because components only take data as props, and fetching happens in a
 - **Nav:** on the dashboard, refreshing, on one project, on a delta, bare (while loading).
 - **Code diff:** added, deleted, modified, renamed, binary, a large file.
 - **Markdown diff:** a word changed in a paragraph, a heading renamed, a list item added, a block deleted, a code block changed, a table changed.
+- **In Dormouse's theme:** the dashboard, an open delta, a code diff, and a markdown diff, each in one dark and one light theme, made with `hosted()`. The toolbar can put any story in either.
 - **All of the above in light and dark.** The toolbar switches them by hand, and every story also has a `…Dark` twin, made with `dark()` from `src/ui/stories.ts`, since a screenshot only renders a story's own globals.
 
 The markdown diff stories are also how we check early that the `~~`/`==` approach renders well. They're the first stories to write.

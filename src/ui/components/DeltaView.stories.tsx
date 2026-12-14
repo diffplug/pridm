@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { dark, waitForDiffs } from '../stories.ts';
+import { dark, hosted, waitForDiffs } from '../stories.ts';
 import type { Category, CategoryDiff, Focus } from '../../types.ts';
 import { DeltaView } from './DeltaView.tsx';
 import { customCategories, empty, localAndPr, mergedPr, neverPushed, prOnly, selfDelta, type DeltaFixture } from '../fixtures/deltas.ts';
@@ -66,3 +66,6 @@ export const NeverPushedDark = dark(NeverPushed);
 export const EmptyDark = dark(Empty);
 export const PinnedDark = dark(Pinned);
 export const MutedDark = dark(Muted);
+
+export const SpecAndTestOpenKimbie = hosted(SpecAndTestOpen, 'Kimbie Dark');
+export const SpecAndTestOpenSolarizedLight = hosted(SpecAndTestOpen, 'Solarized Light');

@@ -26,17 +26,32 @@ export function useIsDark(): boolean {
   return dark;
 }
 
-// Monaco can't read CSS variables, so its theme is built from Primer's
-// current values. Call this after the color mode is applied.
+// Monaco can't read CSS variables, and only takes #rrggbb or #rrggbbaa, so its
+// theme is built from their current values. Call this after the color mode is
+// applied. The browser works out each color, since in Dormouse's theme some are
+// color-mix(), and a minified build shortens #ffffff to #fff.
 function cssVar(name: string): string | undefined {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  if (!value.startsWith('#')) return undefined;
-  // Monaco only takes #rrggbb or #rrggbbaa, and a minified build shortens #ffffff to #fff.
-  const hex = value.slice(1);
-  return hex.length === 3 || hex.length === 4 ? '#' + [...hex].map((c) => c + c).join('') : value;
+  const probe = document.createElement('span');
+  probe.style.color = `var(${name})`;
+  document.documentElement.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return toHex(color);
 }
 
-export function monacoThemeName(dark: boolean): string {
+// A computed color is rgb(1, 2, 3), rgba(1, 2, 3, 0.4), or, from color-mix(),
+// color(srgb 0.1 0.2 0.3 / 0.4).
+export function toHex(color: string): string | undefined {
+  const m = /^(rgba?|color)\((srgb )?([^)]*)\)$/.exec(color);
+  if (!m || (m[1] === 'color') !== (m[2] !== undefined)) return undefined;
+  const [r, g, b, alpha = 1] = m[3]!.split(/[\s,/]+/).filter(Boolean).map(Number);
+  const scale = m[2] ? 255 : 1;
+  const bytes = [r! * scale, g! * scale, b! * scale, ...(alpha < 1 ? [alpha * 255] : [])];
+  if (bytes.some(Number.isNaN)) return undefined;
+  return '#' + bytes.map((n) => Math.min(255, Math.max(0, Math.round(n))).toString(16).padStart(2, '0')).join('');
+}
+
+function monacoThemeName(dark: boolean): string {
   return dark ? 'pridm-dark' : 'pridm-light';
 }
 
@@ -62,4 +77,20 @@ export function defineMonacoTheme(monaco: Monaco, dark: boolean): string {
     colors: Object.fromEntries(Object.entries(colors).filter(([, v]) => v)) as Record<string, string>,
   });
   return name;
+}
+
+// Keeps Monaco's colors in step with the page's: light or dark, and, in
+// Dormouse, a switch to another theme. Returns the theme's name.
+export function useMonacoTheme(monaco: Monaco | null): string {
+  const dark = useIsDark();
+  useEffect(() => {
+    if (!monaco) return;
+    const apply = () => monaco.editor.setTheme(defineMonacoTheme(monaco, dark));
+    apply();
+    // Dormouse puts its theme in <html>'s style and class.
+    const observer = new MutationObserver(apply);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+    return () => observer.disconnect();
+  }, [monaco, dark]);
+  return monacoThemeName(dark);
 }

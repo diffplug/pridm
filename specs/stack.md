@@ -82,7 +82,7 @@ Ids contain `/` and `:`, so they're URL-encoded.
 - **Every address is under a random path, made fresh each run**, and a request from another site is refused, because the page shows code from private repos. So the page only uses relative addresses (`base: './'` in `vite.config.ts`, `api/…` in `src/ui/api.ts`). The guard allows `GET` and `POST` only.
 - **It announces its port under the run's key**, `DOR_TOOL_KEY`. Importing the scaffold takes the key out of the environment, so `git` and `gh` never inherit it; `exec.ts` reads the environment when it runs a command, not when it loads.
 - **One pridm per Workspace, reused for every change.** `show.ts` finds it with `dor list`, or starts it, and posts to `/api/show`. The server then announces a new `path`, and Dormouse moves the page there. `dor tool pridm <PR>` can't do this: when the Tool is already running, Dormouse shows it and drops the arguments.
-- **Light or dark follows Dormouse's theme**, or the system's outside it. The colors are still Primer's.
+- **Colors follow Dormouse's theme**, or light and dark follow the system's outside it. See [Design](ui/design.md#dormouses-theme).
 - **It doesn't report unsaved changes or announce `save`**: pins and mutes are saved as they're made. It doesn't announce `dehydrate` either, so Dormouse never stops it while it's out of sight.
 
 ## Pitfalls

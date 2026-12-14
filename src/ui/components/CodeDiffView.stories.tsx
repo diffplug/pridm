@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { dark, waitForDiffs } from '../stories.ts';
+import { dark, hosted, waitForDiffs } from '../stories.ts';
 import { CodeDiffView } from './CodeDiffView.tsx';
 import { codeAdded, codeDeleted, codeLarge, codeOneLine, realCode } from '../fixtures/files.ts';
 import type { CodeDiff, FileChange } from '../../types.ts';
@@ -25,3 +25,6 @@ export const OneLineChangedDark = dark(OneLineChanged);
 export const AddedDark = dark(Added);
 export const DeletedDark = dark(Deleted);
 export const LargeFileDark = dark(LargeFile);
+
+export const RealCodeKimbie = hosted(RealCode, 'Kimbie Dark');
+export const RealCodeSolarizedLight = hosted(RealCode, 'Solarized Light');
