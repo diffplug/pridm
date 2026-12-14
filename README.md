@@ -15,6 +15,24 @@ Every category is shown as an inline diff. Markdown is **rendered**, with insert
 
 priδm runs inside Dormouse and shows which Dormouse panes (agents, dev servers, browsers) are working on each change.
 
+## Run it
+
+priδm is a [Dor Tool](https://dor.tools). It needs Node 24 or later, [Bun](https://bun.sh), and `gh`, logged in. In a checkout, run `bun install`, then, in a Dormouse terminal:
+
+```sh
+dor tool pridm
+```
+
+Dormouse asks once whether to allow this project's `dormouse.yml`. To run it from any folder, import it into your user file, `~/.config/dormouse/dormouse.yml`:
+
+```yaml
+tools:
+  pridm:
+    from: /path/to/pridm
+```
+
+Without Dormouse, `bun run start` prints an address to open in a browser.
+
 ## Specs
 
 - [**Implementation plan**](specs/plan.md): phases, time boxes, and what to cut if we run late

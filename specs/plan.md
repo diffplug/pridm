@@ -24,7 +24,7 @@ Everything up to the Claude session works today. Showing the Claude session is o
 | 2. Delta view | Collapsed categories with totals; each file expands on its own; heading-with-rule headers; sticky headers; markdown counted in words (`+105w −686w`) | `main` |
 | 3–4. Live local deltas | Discovery of every checkout under `~/projects` (20 deltas from 69 folders in ~2 s); the `/api` routes; the dashboard; open categories in the URL | `main`, [PR #1](https://github.com/diffplug/pridm/pull/1) |
 | Next 1. Your open PRs | One GraphQL query; PRs joined to checkouts (forks too), compared with their real base (stacked PRs too); PR-only deltas fetched into a clone; unavailable PRs link to GitHub | `main`, [PR #2](https://github.com/diffplug/pridm/pull/2) |
-| Next 2. Pin and mute | `PUT /api/focus/:id`, saved in `~/.pridm/state.json`; buttons on rows and in the delta header; optimistic, undone on failure. Also fixed: a file header outside a category covered its first line | `main`, [PR #4](https://github.com/diffplug/pridm/pull/4) |
+| Next 2. Pin and mute | `POST /api/focus/:id`, saved in `~/.pridm/state.json`; buttons on rows and in the delta header; optimistic, undone on failure. Also fixed: a file header outside a category covered its first line | `main`, [PR #4](https://github.com/diffplug/pridm/pull/4) |
 | Next 3. Polish | Expandos for code and markdown; added and deleted files shown whole; no header total; a Refresh button | `fix/polish` |
 
 ## Next
@@ -44,7 +44,7 @@ See [Discovery](architecture/discovery.md#2-your-open-prs-not-built-yet).
 
 ### 2. Pin and mute (done)
 
-- `PUT /api/focus/:id` writes `~/.pridm/state.json`.
+- `POST /api/focus/:id` writes `~/.pridm/state.json`.
 - Pin and mute buttons on each dashboard row and in the delta header.
 - Dashboard order: pinned, then most recent. Muted rows at the bottom, dimmed. (Surfaces that need attention slot in after pinned, in item 4.)
 

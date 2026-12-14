@@ -1,0 +1,5 @@
+tools:
+  # Review dashboard for every change in progress: your local checkouts and open PRs, each diff split into spec, prod, test, and other. For a person to read; an agent can use git and gh directly.
+  pridm:
+    run: [node, $HERE/src/server/main.ts]
+    prespawn_dedupe: [pridm, $HERE]

@@ -54,4 +54,4 @@ pridm runs inside Dormouse. `dor list --json --all` lists every surface in the w
 - Browsers will match when their `url` starts with the PR's URL.
 - `needsAttention` is `ringing || todo`. The dashboard puts deltas where an agent is waiting on you at the top.
 
-pridm itself runs as a Dormouse surface: `dor ensure -- bun run dev`, then `dor agent-browser open surface:N`.
+pridm itself runs as a Dormouse surface, a [Dor Tool](../stack.md#as-a-dor-tool): `dor tool pridm`.

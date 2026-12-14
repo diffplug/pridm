@@ -4,8 +4,9 @@ React + TypeScript, built with Vite and run with Bun. React is required because 
 
 ## Libraries
 
-- **Vite** serves the frontend and the `/api` routes, through a small plugin in the dev server. That's one process on one port, so one `dor ensure -- bun run dev`.
-- **The server is long-lived.** One instance serves every project and stays running in its own Dormouse pane. `dor ensure` reuses it instead of starting a second one. We don't declare it as a Dor Tool.
+- **Vite** builds the page. While working on pridm, `dor ensure -- bun run dev` serves it with hot reload instead, and the `/api` routes through a small plugin.
+- **`@dor-tools/scaffold`** serves the built page and `/api` as a Dor Tool. See [below](#as-a-dor-tool).
+- **The server is long-lived.** One instance serves every project and stays running in its own Dormouse pane. `dor tool pridm` shows the one that's running instead of starting a second one.
 - **`@monaco-editor/react`** for `DiffEditor`, with Monaco bundled from `monaco-editor` rather than the CDN it loads by default, so it works offline and in [Selfie](ui/storybook.md#selfie)'s renderer, which has no network. `src/ui/monaco.ts` sets it up: every language, the language services' workers, and no diagnostics, since a file shown without its project can't resolve its imports.
 - **`@mdxeditor/editor`** in read-only rich-text mode for markdown.
 - **`picomatch`** for category globs.
@@ -18,6 +19,7 @@ React + TypeScript, built with Vite and run with Bun. React is required because 
 ## Project layout
 
 ```
+dormouse.yml               declares the Dor Tool
 vite.config.ts             includes the /api plugin
 .storybook/
 src/
@@ -29,7 +31,9 @@ src/
     fold.ts                which markdown blocks to show, and which to fold (tested)
     language.ts            Monaco language ids by file extension
   server/
-    api.ts                 Vite plugin with the /api routes
+    main.ts                `dor tool pridm`: build if needed, serve, announce
+    tool.ts                the Dor Tool's server: the built page and /api (tested)
+    api.ts                 the /api routes, and the Vite plugin that serves them in dev
     exec.ts                run git / gh / dor, in parallel with a limit
     origin.ts              normalize remote URLs into RepoKeys (tested)
     config.ts              read ~/.pridm/categories.json and state.json; save pin and mute (tested)
@@ -64,12 +68,23 @@ test/
 | `GET /api/deltas` | `DeltaList`: `DeltaSummary[]` plus warnings |
 | `GET /api/deltas/:id` | `DeltaOverview` |
 | `GET /api/deltas/:id/:category` | `CategoryDiff` |
-| `PUT /api/focus/:id` | body `{"focus": "pinned" \| "normal" \| "muted"}`; saved in `~/.pridm/state.json` |
+| `POST /api/focus/:id` | body `{"focus": "pinned" \| "normal" \| "muted"}`; saved in `~/.pridm/state.json` |
 
 Ids contain `/` and `:`, so they're URL-encoded.
 
+## As a Dor Tool
+
+`dormouse.yml` declares `pridm`, which runs `src/server/main.ts` on Node. It follows the [Dor Tool protocol](https://dor.tools/protocol/), 0.2, through `@dor-tools/scaffold`:
+
+- **It builds the page when its source is newer than `dist/`**, which takes about 8 seconds, and otherwise starts at once. After editing pridm, restart the Tool to see the change, or use `bun run dev`.
+- **Every address is under a random path, made fresh each run**, and a request from another site is refused, because the page shows code from private repos. So the page only uses relative addresses (`base: './'` in `vite.config.ts`, `api/…` in `src/ui/api.ts`). The guard allows `GET` and `POST` only.
+- **It announces its port under the run's key**, `DOR_TOOL_KEY`. Importing the scaffold takes the key out of the environment, so `git` and `gh` never inherit it; `exec.ts` reads the environment when it runs a command, not when it loads.
+- **Light or dark follows Dormouse's theme**, or the system's outside it. The colors are still Primer's.
+- **It doesn't report unsaved changes or announce `save`**: pins and mutes are saved as they're made. It doesn't announce `dehydrate` either, so Dormouse never stops it while it's out of sight.
+
 ## Pitfalls
 
+- Node runs the server's TypeScript by removing the types, so it can't have enums or constructor parameter properties. `erasableSyntaxOnly` in `tsconfig.json` checks this.
 - Each Monaco `DiffEditor` is two editors, so an expanded category with many files gets heavy. Mount each one only when it scrolls into view.
 - Monaco needs an explicit height. Size each editor to its content.
 - Monaco only takes `#rrggbb` colors, and a production build minifies Primer's `#ffffff` to `#fff`. `theme.ts` expands them, or Monaco throws.

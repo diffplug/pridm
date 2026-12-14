@@ -1,9 +1,10 @@
-// The /api routes, served by Vite's dev server. See specs/stack.md#api.
+// The /api routes, served by the Dor Tool (tool.ts), and by Vite's dev server.
+// See specs/stack.md#api.
 //
 //   GET /api/deltas                  DeltaList
 //   GET /api/deltas/:id              DeltaOverview
 //   GET /api/deltas/:id/:category    CategoryDiff
-//   PUT /api/focus/:id               body {"focus": "pinned" | "normal" | "muted"}
+//   POST /api/focus/:id              body {"focus": "pinned" | "normal" | "muted"}
 //
 // Ids contain "/" and ":", so they're URL-encoded. The server is long-lived:
 // it remembers how to re-read each delta from the last listing, but every
@@ -104,21 +105,19 @@ async function diff(id: DeltaId, category: string): Promise<CategoryDiff> {
 }
 
 class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
+  readonly status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
-async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  // Mounted at /api, so req.url is the rest: /deltas, /deltas/<id>, /deltas/<id>/<category>
-  const path = (req.url ?? '/').split('?')[0]!;
+// `path` is what follows /api: /deltas, /deltas/<id>, /deltas/<id>/<category>
+export async function handle(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   let body: unknown;
   try {
-    if (req.method === 'PUT' && parts[0] === 'focus' && parts.length === 2) body = await focus(parts[1]!, req);
+    if (req.method === 'POST' && parts[0] === 'focus' && parts.length === 2) body = await focus(parts[1]!, req);
     else if (req.method !== 'GET' || parts[0] !== 'deltas' || parts.length > 3) throw new HttpError(404, `No route ${req.method} ${path}`);
     else if (parts.length === 1) body = await deltas();
     else if (parts.length === 2) body = await overview(parts[1]!);
@@ -136,7 +135,7 @@ export function pridmApi(): Plugin {
   return {
     name: 'pridm-api',
     configureServer(server) {
-      server.middlewares.use('/api', (req, res) => void handle(req, res));
+      server.middlewares.use('/api', (req, res) => void handle(req, res, (req.url ?? '/').split('?')[0]!));
     },
   };
 }
