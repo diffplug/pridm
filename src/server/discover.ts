@@ -8,7 +8,7 @@ import type { BulkDelta, CategoryConfig, CategoryGlobs, DeltaId, DeltaSummary, F
 import { globsFor } from './config.ts';
 import { git, tryGit } from './exec.ts';
 import { normalizeOrigin } from './origin.ts';
-import type { OpenPr } from './prs.ts';
+import type { Pr } from './prs.ts';
 import { fileStats, type Range } from './sources/git.ts';
 
 export interface LocalDelta {
@@ -96,16 +96,16 @@ async function defaultBranch(cwd: string): Promise<string | null> {
 // ─── Joining checkouts and PRs ───────────────────────────────
 
 export type Plan =
-  | { kind: 'local'; checkout: Checkout; pr?: OpenPr }
-  | { kind: 'pr'; pr: OpenPr; clone: Checkout }
-  | { kind: 'unavailable'; pr: OpenPr; reason: string };
+  | { kind: 'local'; checkout: Checkout; pr?: Pr }
+  | { kind: 'pr'; pr: Pr; clone: Checkout }
+  | { kind: 'unavailable'; pr: Pr; reason: string };
 
 // A PR belongs to the checkout of its branch, in the repo the branch lives in
 // (the fork, for a PR from a fork). A PR whose branch isn't checked out is
 // read from any clone with a remote for the PR's repo. Pure, so it's tested.
-export function plan(checkouts: Checkout[], prs: OpenPr[]): Plan[] {
+export function plan(checkouts: Checkout[], prs: Pr[]): Plan[] {
   const byId = new Map(checkouts.map((c) => [c.id, c]));
-  const prFor = new Map<Checkout, OpenPr>();
+  const prFor = new Map<Checkout, Pr>();
   const plans: Plan[] = [];
   for (const pr of prs) {
     const checkout = pr.headRepo ? byId.get(`${pr.headRepo}:${pr.headRef}`) : undefined;
@@ -113,34 +113,64 @@ export function plan(checkouts: Checkout[], prs: OpenPr[]): Plan[] {
       prFor.set(checkout, pr);
       continue;
     }
-    // Prefer a clone whose origin is the PR's repo, then any with a remote for it.
-    const clone = checkouts.find((c) => c.repo === pr.repo) ?? checkouts.find((c) => c.remotes.has(pr.repo));
-    plans.push(clone ? { kind: 'pr', pr, clone } : { kind: 'unavailable', pr, reason: `${pr.repo} isn't cloned in your scan folders` });
+    const clone = cloneFor(checkouts, pr.repo);
+    plans.push(clone ? { kind: 'pr', pr, clone } : { kind: 'unavailable', pr, reason: notCloned(pr.repo) });
   }
   for (const checkout of checkouts) plans.push({ kind: 'local', checkout, pr: prFor.get(checkout) });
   return plans;
 }
 
-export function toPullRequest(pr: OpenPr): PullRequest {
+// Prefers a clone whose origin is the repo, then any with a remote for it.
+export function cloneFor(checkouts: Checkout[], repo: RepoKey): Checkout | undefined {
+  return checkouts.find((c) => c.repo === repo) ?? checkouts.find((c) => c.remotes.has(repo));
+}
+
+export const notCloned = (repo: RepoKey) => `${repo} isn't cloned in your scan folders`;
+
+export function toPullRequest(pr: Pr): PullRequest {
   return {
     number: pr.number,
     url: pr.url,
     author: pr.author,
-    state: pr.isDraft ? 'draft' : 'open',
+    state: pr.state,
     headSha: pr.headSha,
     updatedAt: pr.updatedAt,
   };
 }
 
+const PR_URL = /^(https:\/\/[^/]+\/[^/]+\/[^/]+)\/pull\/(\d+)/;
+const NUMBER = /^#?(\d+)$/;
+
+// The PRs `target` could mean, best first: one for a URL, or that number in each
+// of the checkout's repos. None for a branch.
+export function prsNamed(target: string, here: Pick<Checkout, 'repo' | 'remotes'> | null): { repo: RepoKey; number: number }[] {
+  const url = PR_URL.exec(target);
+  if (url) return [{ repo: normalizeOrigin(url[1]!)!, number: Number(url[2]) }];
+  const number = NUMBER.exec(target)?.[1];
+  if (!number || !here) return [];
+  return [...new Set([here.repo, ...here.remotes.keys()])].filter((repo) => !repo.startsWith('file:')).map((repo) => ({ repo, number: Number(number) }));
+}
+
+// A PR that isn't in the listing (merged, closed, or someone else's) is known by
+// its number, not its branch: a branch can have been merged more than once, and
+// may still be checked out with newer work on it.
+export const numberedId = (repo: RepoKey, number: number): DeltaId => `${repo}#${number}`;
+
+export function parseNumberedId(id: DeltaId): { repo: RepoKey; number: number } | null {
+  // A branch can hold a '#' too, but its id has a ':' before it.
+  const m = /^([^:@#]+)#(\d+)$/.exec(id);
+  return m && { repo: m[1]!, number: Number(m[2]) };
+}
+
 // The delta a person or an agent named, from a checkout: a PR's URL, a PR's
 // number or a branch in that checkout's repo, or '' for the checkout itself.
 export function findDelta(deltas: DeltaSummary[], target: string, here: Pick<Checkout, 'id' | 'repo' | 'remotes'> | null): DeltaSummary | undefined {
-  const url = /^https:\/\/[^/]+\/[^/]+\/[^/]+\/pull\/\d+/.exec(target)?.[0];
+  const url = PR_URL.exec(target)?.[0];
   if (url) return deltas.find((s) => s.delta.pr?.url === url);
   if (!here) return undefined;
   if (!target) return deltas.find((s) => s.delta.id === here.id);
   // The checkout's own repo first, then its other remotes: a fork's PRs are in the repo it was forked from.
-  const number = /^#?(\d+)$/.exec(target)?.[1];
+  const number = NUMBER.exec(target)?.[1];
   for (const repo of [here.repo, ...here.remotes.keys()]) {
     const found = deltas.find((s) => s.delta.repo === repo && (number ? s.delta.pr?.number === Number(number) : s.delta.branch === target));
     if (found) return found;
@@ -152,7 +182,7 @@ export function findDelta(deltas: DeltaSummary[], target: string, here: Pick<Che
 
 // A checkout's changes compared with its base: the PR's base branch if there's
 // a PR, else the default branch. Null if there are no changes.
-export async function localDelta(co: Checkout, config: CategoryConfig, pr?: OpenPr): Promise<LocalDelta | null> {
+export async function localDelta(co: Checkout, config: CategoryConfig, pr?: Pr): Promise<LocalDelta | null> {
   let baseRef = co.defaultRef;
   if (pr) {
     const remote = co.remotes.get(pr.repo);
@@ -188,16 +218,18 @@ export async function localDelta(co: Checkout, config: CategoryConfig, pr?: Open
 
 // A PR whose branch isn't checked out, read from a clone of its repo. Fetches
 // the PR's commits the first time, without writing any refs or FETCH_HEAD.
-export async function prOnlyDelta(pr: OpenPr, clone: Checkout, config: CategoryConfig): Promise<LocalDelta | string> {
+export async function prOnlyDelta(pr: Pr, clone: Checkout, config: CategoryConfig, id: DeltaId = `${pr.headRepo ?? pr.repo}:${pr.headRef}`): Promise<LocalDelta | string> {
   const remote = clone.remotes.get(pr.repo);
   if (!remote) return `${clone.top} has no remote for ${pr.repo}`;
   const has = async (sha: string) => (await tryGit(clone.top, ['cat-file', '-e', `${sha}^{commit}`])) !== null;
   if (!(await has(pr.headSha)) || !(await has(pr.baseSha))) {
     // One fetch at a time per clone: parallel fetches into one repo fight over its ref locks.
-    const fetched = await oneAtATime(clone.top, () =>
-      tryGit(clone.top, ['fetch', '--no-write-fetch-head', '--quiet', remote, `refs/pull/${pr.number}/head`, `refs/heads/${pr.baseRef}`]),
-    );
-    if (fetched === null || !(await has(pr.headSha))) return `Couldn't fetch #${pr.number} from ${remote}`;
+    const fetch = (...refs: string[]) =>
+      oneAtATime(clone.top, () => tryGit(clone.top, ['fetch', '--no-write-fetch-head', '--quiet', remote, ...refs]));
+    const head = `refs/pull/${pr.number}/head`;
+    // A merged PR's base branch may be gone, which fails the whole fetch. Then get the commits themselves.
+    if ((await fetch(head, `refs/heads/${pr.baseRef}`)) === null) await fetch(head, pr.baseSha);
+    if (!(await has(pr.headSha))) return `Couldn't fetch #${pr.number} from ${remote}`;
   }
   const base = await tryGit(clone.top, ['merge-base', pr.headSha, pr.baseSha]);
   if (!base) return `No common history between #${pr.number} and ${pr.baseRef}`;
@@ -206,7 +238,7 @@ export async function prOnlyDelta(pr: OpenPr, clone: Checkout, config: CategoryC
   const globs = globsFor(config, pr.repo);
   const stats = await fileStats(range, globs);
   const delta: BulkDelta = {
-    id: `${pr.headRepo ?? pr.repo}:${pr.headRef}`,
+    id,
     repo: pr.repo,
     branch: pr.headRef,
     base: { ref: pr.baseRef, sha: base },
@@ -229,7 +261,7 @@ function oneAtATime<T>(key: string, fn: () => Promise<T>): Promise<T> {
 }
 
 // A PR that can't be opened: shown on the dashboard, with no changes listed.
-export function unavailableDelta(pr: OpenPr): BulkDelta {
+export function unavailableDelta(pr: Pr): BulkDelta {
   return {
     id: `${pr.headRepo ?? pr.repo}:${pr.headRef}`,
     repo: pr.repo,

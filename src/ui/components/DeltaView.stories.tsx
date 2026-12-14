@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { dark, waitForDiffs } from '../stories.ts';
 import type { Category, CategoryDiff, Focus } from '../../types.ts';
 import { DeltaView } from './DeltaView.tsx';
-import { customCategories, empty, localAndPr, neverPushed, prOnly, selfDelta, type DeltaFixture } from '../fixtures/deltas.ts';
+import { customCategories, empty, localAndPr, mergedPr, neverPushed, prOnly, selfDelta, type DeltaFixture } from '../fixtures/deltas.ts';
 
 // Keeps which sections are open, and "loads" a section's diffs the first time
 // it opens, after a short delay, the way the app will fetch them.
@@ -13,11 +13,13 @@ function Interactive({
   initiallyOpen = [],
   neverLoad = false,
   focus: initialFocus = 'normal',
+  unlisted = false,
 }: {
   fixture: DeltaFixture;
   initiallyOpen?: Category[];
   neverLoad?: boolean;
   focus?: Focus;
+  unlisted?: boolean; // not on the dashboard, so it can't be pinned or muted
 }) {
   const [open, setOpen] = useState<Category[]>(initiallyOpen);
   const [focus, setFocus] = useState<Focus>(initialFocus);
@@ -30,7 +32,7 @@ function Interactive({
       setTimeout(() => setDiffs((d) => ({ ...d, [category]: fixture.diffs[category] })), 400);
     }
   };
-  return <DeltaView overview={{ ...fixture.overview, focus }} open={open} onToggle={onToggle} diffs={diffs} onFocus={setFocus} />;
+  return <DeltaView overview={{ ...fixture.overview, focus }} open={open} onToggle={onToggle} diffs={diffs} onFocus={unlisted ? undefined : setFocus} />;
 }
 
 const meta: Meta<typeof Interactive> = {
@@ -46,6 +48,7 @@ export const SpecAndTestOpen: Story = { args: { fixture: selfDelta, initiallyOpe
 export const Loading: Story = { args: { fixture: selfDelta, initiallyOpen: ['spec'], neverLoad: true } };
 export const CustomCategories: Story = { args: { fixture: customCategories } };
 export const PrOnly: Story = { args: { fixture: prOnly } };
+export const MergedPr: Story = { args: { fixture: mergedPr, unlisted: true } };
 export const LocalAndPr: Story = { args: { fixture: localAndPr } };
 export const NeverPushed: Story = { args: { fixture: neverPushed } };
 export const Empty: Story = { args: { fixture: empty } };
@@ -57,6 +60,7 @@ export const SpecAndTestOpenDark = dark(SpecAndTestOpen);
 export const LoadingDark = dark(Loading);
 export const CustomCategoriesDark = dark(CustomCategories);
 export const PrOnlyDark = dark(PrOnly);
+export const MergedPrDark = dark(MergedPr);
 export const LocalAndPrDark = dark(LocalAndPr);
 export const NeverPushedDark = dark(NeverPushed);
 export const EmptyDark = dark(Empty);

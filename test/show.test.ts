@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { findDelta } from '../src/server/discover.ts';
+import { findDelta, numberedId, parseNumberedId, prsNamed } from '../src/server/discover.ts';
 import type { DeltaSummary } from '../src/types.ts';
 
 const delta = (repo: string, branch: string, pr?: number, prRepo = repo) =>
@@ -30,4 +30,17 @@ test('a branch, or the checkout itself', () => {
   expect(id('c')).toBe(`${FORK}:c`);
   expect(id('')).toBe(`${FORK}:b`);
   expect(id('nope')).toBeUndefined();
+});
+
+test('a PR that is not listed, by its URL or number', () => {
+  expect(prsNamed('https://github.com/o/r/pull/9/files', null)).toEqual([{ repo: 'github.com/o/r', number: 9 }]);
+  expect(prsNamed('9', here)).toEqual([{ repo: FORK, number: 9 }, { repo: UP, number: 9 }]);
+  expect(prsNamed('9', null)).toEqual([]);
+  expect(prsNamed('some-branch', here)).toEqual([]);
+});
+
+test('ids by number are told apart from ids by branch', () => {
+  expect(parseNumberedId(numberedId(UP, 9))).toEqual({ repo: UP, number: 9 });
+  expect(parseNumberedId(`${UP}:fix#9`)).toBeNull();
+  expect(parseNumberedId(`${UP}@/some/where#9`)).toBeNull();
 });

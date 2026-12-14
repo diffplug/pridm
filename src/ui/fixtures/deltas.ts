@@ -44,6 +44,16 @@ export const prOnly = fixture(
   order,
 );
 
+export const mergedPr = fixture(
+  {
+    ...prOnly.overview.delta,
+    id: 'github.com/diffplug/pridm#7',
+    pr: { ...prOnly.overview.delta.pr!, state: 'merged' },
+  },
+  files,
+  order,
+);
+
 export const localAndPr = fixture(
   {
     ...prOnly.overview.delta,

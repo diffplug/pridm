@@ -30,6 +30,12 @@ If `gh` fails (not logged in, offline), the dashboard still lists local checkout
 - **PR-only:** its branch isn't checked out, but some checkout has a remote for the PR's repo (one whose origin is that repo is preferred). The PR's commits are fetched into that clone the first time, with `git fetch --no-write-fetch-head <remote> refs/pull/<n>/head refs/heads/<base>`, so no branches or `FETCH_HEAD` are written. Fetches into one clone run one at a time, because parallel fetches fight over its ref locks. The diff is from the merge-base of the PR's head and base to its head.
 - **Unavailable:** nothing under the scan folders has a remote for the PR's repo, or the fetch failed. It's listed at the bottom of the dashboard, linking to the PR on GitHub.
 
+**Any other PR, by its number.** The dashboard lists only your open PRs, but `show.ts` can open any PR you can read: merged, closed, or someone else's. Its id is `<repo>#<number>`, not `<repo>:<branch>`, because a branch may have been merged more than once, or still be checked out with newer work on it. The server looks such a PR up by its id, so its page also survives a restart.
+
+- The diff is the PR-only one. For a merged PR, GitHub's `baseRefOid` is the base just before the merge, so it shows what the PR changed, not an empty diff.
+- If the base branch was deleted, the base commit is fetched by its SHA.
+- It can't be pinned or muted, since those are for the dashboard.
+
 Git never prompts for a password (`GIT_TERMINAL_PROMPT=0`, ssh `BatchMode=yes`), so a fetch that needs one fails instead of hanging the server.
 
 Listing everything, including the GitHub query, takes about 4 seconds for 69 folders and 24 PRs.

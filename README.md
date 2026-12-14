@@ -37,7 +37,7 @@ To go straight to one change, in the priδm already open in your Workspace (or a
 node /path/to/pridm/src/server/show.ts https://github.com/diffplug/pridm/pull/9
 ```
 
-It also takes a PR number or a branch, in the repo of the folder you run it from, and with nothing it shows the checkout you're in. It can show your open PRs and local checkouts with changes, like the dashboard.
+It also takes a PR number or a branch, in the repo of the folder you run it from, and with nothing it shows the checkout you're in. Any PR you can read works, merged and closed ones included, as long as its repo is cloned in your scan folders.
 
 Without Dormouse, `bun run start` prints an address to open in a browser.
 

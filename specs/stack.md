@@ -70,7 +70,7 @@ test/
 | `GET /api/deltas/:id` | `DeltaOverview` |
 | `GET /api/deltas/:id/:category` | `CategoryDiff` |
 | `POST /api/focus/:id` | body `{"focus": "pinned" \| "normal" \| "muted"}`; saved in `~/.pridm/state.json` |
-| `POST /api/show` | body `{"target": "<PR URL, number, branch, or empty>", "cwd": "..."}`; moves the Tool's page to that delta. Only as a Dor Tool |
+| `POST /api/show` | body `{"target": "<any PR's URL or number, a branch, or empty>", "cwd": "..."}`; moves the Tool's page to that delta. Only as a Dor Tool |
 
 Ids contain `/` and `:`, so they're URL-encoded.
 
