@@ -3,21 +3,33 @@ import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus, 
 import { api, patchCached, useLoad } from './api.ts';
 import { routeHash, useRoute } from './route.ts';
 import { Dashboard } from './components/Dashboard.tsx';
-import { DeltaView } from './components/DeltaView.tsx';
+import { DeltaView, withCollapsed } from './components/DeltaView.tsx';
 import { Nav, RefreshButton, repoName } from './components/Nav.tsx';
 
 export function App() {
   const [route, navigate] = useRoute();
+  // The files collapsed in each delta, by path. Every file starts expanded. Kept
+  // here, so they're still collapsed when you close and reopen a section, or
+  // leave the delta and come back.
+  const [collapsed, setCollapsed] = useState<Record<DeltaId, ReadonlySet<string>>>({});
   return (
     <main className="pridm-app">
       {route.page === 'dashboard' ? (
         <DashboardPage repo={route.repo} />
       ) : (
-        <DeltaPage id={route.id} open={route.open} setOpen={(open) => navigate({ ...route, open }, true)} />
+        <DeltaPage
+          id={route.id}
+          open={route.open}
+          setOpen={(open) => navigate({ ...route, open }, true)}
+          collapsed={collapsed[route.id] ?? NONE}
+          onCollapse={(paths, on) => setCollapsed((all) => ({ ...all, [route.id]: withCollapsed(all[route.id] ?? NONE, paths, on) }))}
+        />
       )}
     </main>
   );
 }
+
+const NONE: ReadonlySet<string> = new Set();
 
 // Pin and mute show at once; they're saved in the background, and undone if
 // saving fails.
@@ -99,7 +111,15 @@ function DashboardPage({ repo }: { repo?: RepoKey }) {
   );
 }
 
-function DeltaPage({ id, open, setOpen }: { id: DeltaId; open: Category[]; setOpen: (open: Category[]) => void }) {
+interface DeltaPageProps {
+  id: DeltaId;
+  open: Category[];
+  setOpen: (open: Category[]) => void;
+  collapsed: ReadonlySet<string>;
+  onCollapse: (paths: string[], collapsed: boolean) => void;
+}
+
+function DeltaPage({ id, open, setOpen, collapsed, onCollapse }: DeltaPageProps) {
   const [overview] = useLoad(id, () => api.overview(id));
   const [focus, setFocus, focusError] = useFocus();
   const [diffs, setDiffs] = useState<Partial<Record<Category, CategoryDiff>>>({});
@@ -142,6 +162,8 @@ function DeltaPage({ id, open, setOpen }: { id: DeltaId; open: Category[]; setOp
         open={open}
         diffs={diffs}
         onToggle={(category, isOpen) => setOpen(isOpen ? [...open, category] : open.filter((c) => c !== category))}
+        collapsed={collapsed}
+        onCollapse={onCollapse}
         onFocus={overview.value.focus && ((f) => setFocus(id, f))}
       />
     </>

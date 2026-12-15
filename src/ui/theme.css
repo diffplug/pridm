@@ -295,6 +295,32 @@ html[data-color-mode][data-light-theme][class*='vscode-'] .mdxeditor {
   border-top: 1px solid var(--borderColor-default);
 }
 
+/* Expand all and Collapse all, on that line while the section is open */
+.pridm-section-all {
+  display: flex;
+  gap: 4px;
+}
+
+.pridm-section-all button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--fgColor-muted);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pridm-section-all button:hover {
+  background: var(--bgColor-muted);
+  color: var(--fgColor-default);
+}
+
 .pridm-section-summary::before {
   content: '▸';
   color: var(--fgColor-muted);

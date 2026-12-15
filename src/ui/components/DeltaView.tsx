@@ -7,12 +7,14 @@ export interface DeltaViewProps {
   open: Category[];
   onToggle: (category: Category, open: boolean) => void;
   diffs: Partial<Record<Category, CategoryDiff>>;
+  collapsed: ReadonlySet<string>;  // paths of the files that aren't expanded, in any section
+  onCollapse: (paths: string[], collapsed: boolean) => void;
   onFocus?: (focus: Focus) => void;
 }
 
 // One delta: a header, then one collapsible section per category.
-// Which sections are open, and loading their diffs, is up to the caller.
-export function DeltaView({ overview, open, onToggle, diffs, onFocus }: DeltaViewProps) {
+// Which sections and files are open, and loading their diffs, is up to the caller.
+export function DeltaView({ overview, open, onToggle, diffs, collapsed, onCollapse, onFocus }: DeltaViewProps) {
   const { delta, categories } = overview;
   return (
     <div className="pridm-delta">
@@ -25,10 +27,17 @@ export function DeltaView({ overview, open, onToggle, diffs, onFocus }: DeltaVie
           open={open.includes(section.category)}
           onToggle={(o) => onToggle(section.category, o)}
           diff={diffs[section.category]}
+          collapsed={collapsed}
+          onCollapse={onCollapse}
         />
       ))}
     </div>
   );
+}
+
+// The set of collapsed files after collapsing or expanding some.
+export function withCollapsed(collapsed: ReadonlySet<string>, paths: string[], on: boolean): ReadonlySet<string> {
+  return on ? new Set([...collapsed, ...paths]) : new Set([...collapsed].filter((p) => !paths.includes(p)));
 }
 
 function DeltaHeader({ overview, onFocus }: { overview: DeltaOverview; onFocus?: (focus: Focus) => void }) {

@@ -10,7 +10,11 @@ feat/inline-md-diffs  ·  github.com/diffplug/pridm#42  ·  2 uncommitted
 ▸ other   1 file      +1   −1
 ```
 
-Expanding a category lists every one of its files, each collapsed to a single row with its path and +/−. Expanding a file shows its diff, and any number of files can be open at once. A diff shows only what changed, with a little context; expandos show more, up or down, or everything. See [Diffs](../architecture/diffs.md).
+Expanding a category lists every one of its files, each with its diff. Collapsing a file leaves a single row with its path and +/−, and any number of files can be open at once. While a category is open, the line in its header has **Expand all** and **Collapse all** buttons for its files.
+
+Every file starts expanded. After that, the files you've collapsed stay collapsed when you close and reopen the category, or leave the delta and come back, until the page reloads.
+
+A diff shows only what changed, with a little context; expandos show more, up or down, or everything. See [Diffs](../architecture/diffs.md).
 
 The delta's header has no overall total: each category shows its own, in words for markdown and lines for code, and one number couldn't be both. See [Diffs](../architecture/diffs.md) for how each kind of file is shown.
 

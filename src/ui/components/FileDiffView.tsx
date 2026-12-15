@@ -7,13 +7,13 @@ import { PlusMinus } from './PlusMinus.tsx';
 export interface FileDiffViewProps {
   // A FileStat until its contents have loaded, then the FileChange.
   file: FileStat | FileChange;
-  defaultOpen?: boolean;
+  open: boolean;
+  onToggle: (open: boolean) => void;
 }
 
 // One changed file: a header with its path and +/−, which expands to its diff.
 // Markdown files can switch between the rendered diff and the source diff.
-export function FileDiffView({ file, defaultOpen = false }: FileDiffViewProps) {
-  const [open, setOpen] = useState(defaultOpen);
+export function FileDiffView({ file, open, onToggle }: FileDiffViewProps) {
   const [view, setView] = useState<'rendered' | 'source'>('rendered');
   const markdown = 'diff' in file ? file.diff.kind === 'markdown' : file.words !== undefined;
 
@@ -24,11 +24,11 @@ export function FileDiffView({ file, defaultOpen = false }: FileDiffViewProps) {
         role="button"
         tabIndex={0}
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => onToggle(!open)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            setOpen(!open);
+            onToggle(!open);
           }
         }}
       >
