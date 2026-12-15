@@ -29,7 +29,7 @@ export function run(command: string, args: string[], cwd: string): Promise<strin
     () =>
       new Promise((resolve, reject) => {
         execFile(command, args, { cwd, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, env: env(), timeout: 120_000 }, (err, stdout, stderr) => {
-          if (err) reject(Object.assign(err, { stderr }));
+          if (err) reject(Object.assign(err, { stderr, stdout }));
           else resolve(stdout);
         });
       }),

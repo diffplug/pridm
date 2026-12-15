@@ -721,3 +721,212 @@ html[data-color-mode][data-light-theme][class*='vscode-'] .mdxeditor {
 .pridm-md-diff .pridm-md > :nth-last-child(1 of :not(p:not(:has(:not(br))))) {
   margin-bottom: 8px;
 }
+
+/* ─── Review queues ───────────────────────────────────────── */
+
+.pridm-row-icon {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.pridm-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.pridm-queue-header p {
+  margin: 0 0 4px;
+}
+
+.pridm-queue-why {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.pridm-queue-row[data-done],
+.pridm-row[data-done] {
+  opacity: 0.5;
+}
+
+.pridm-queue-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.pridm-queue-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.pridm-ci {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.pridm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.pridm-badge[data-tone='success'] {
+  color: var(--fgColor-success);
+  background: var(--bgColor-success-muted);
+}
+
+.pridm-badge[data-tone='attention'] {
+  color: var(--fgColor-attention);
+  background: var(--bgColor-attention-muted);
+}
+
+.pridm-badge[data-tone='danger'] {
+  color: var(--fgColor-danger);
+  background: var(--bgColor-danger-muted);
+}
+
+.pridm-badge[data-tone='accent'] {
+  color: var(--fgColor-accent);
+  background: var(--bgColor-accent-muted);
+}
+
+.pridm-badge[data-tone='done'] {
+  color: var(--fgColor-done);
+  background: var(--bgColor-done-muted);
+}
+
+.pridm-badge[data-tone='muted'] {
+  color: var(--fgColor-muted);
+  border-color: var(--borderColor-default);
+}
+
+/* ─── Review bar ──────────────────────────────────────────── */
+
+.pridm-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 12px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-muted);
+}
+
+.pridm-review-loading {
+  margin: 0 0 20px;
+}
+
+.pridm-review-where {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.pridm-review-where a,
+.pridm-review-steps a {
+  color: var(--fgColor-accent);
+  text-decoration: none;
+}
+
+.pridm-review-where a:hover,
+.pridm-review-steps a:hover {
+  text-decoration: underline;
+}
+
+.pridm-review-steps {
+  display: inline-flex;
+  gap: 16px;
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.pridm-review-steps a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pridm-review-standing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.pridm-review-standing:empty {
+  display: none;
+}
+
+.pridm-review-body {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-default);
+  color: var(--fgColor-default);
+  font: inherit;
+  resize: vertical;
+}
+
+.pridm-review-body:focus {
+  outline: 2px solid var(--fgColor-accent);
+  outline-offset: -1px;
+}
+
+.pridm-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pridm-review-hint {
+  margin-left: 4px;
+  font-size: 12px;
+}
+
+.pridm-button {
+  padding: 4px 12px;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 6px;
+  background: var(--bgColor-default);
+  color: var(--fgColor-default);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pridm-button:hover:not(:disabled) {
+  border-color: var(--borderColor-emphasis);
+}
+
+.pridm-button[data-variant='primary'] {
+  border-color: transparent;
+  background: var(--bgColor-success-emphasis);
+  color: var(--fgColor-onEmphasis);
+}
+
+.pridm-button[data-variant='danger'] {
+  color: var(--fgColor-danger);
+}
+
+.pridm-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

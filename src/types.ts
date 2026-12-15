@@ -201,6 +201,89 @@ const DEFAULT_CATEGORIES: CategoryConfig = {
   },
 };
 
+// ─── Review queues ───────────────────────────────────────────
+//
+// A repo's open PRs, grouped and put in the order to review them. An agent
+// writes one to ~/.pridm/queues/<repo>.json, e.g.
+// ~/.pridm/queues/github.com/diffplug/spotless.json. pridm only reads it.
+// See specs/architecture/queues.md.
+
+// What the agent thinks should happen to a PR. approve: looks right.
+// changes: worth having, with edits. close: shouldn't be merged.
+// discuss: a judgment call only you can make.
+type Advice = 'approve' | 'changes' | 'close' | 'discuss';
+
+interface ReviewQueue {
+  repo: RepoKey;
+  writtenAt: string;         // ISO time
+  writtenBy?: string;
+  summary?: string;
+  groups: QueueGroup[];
+}
+
+interface QueueGroup {
+  title: string;
+  why?: string;              // why these go together, and why here in the order
+  prs: QueueItem[];
+}
+
+interface QueueItem {
+  number: number;
+  headSha: string;           // the head the agent read: if the PR has moved since, its advice may be stale
+  advice: Advice;
+  note: string;
+}
+
+// A queue, with where each PR stands now, from GitHub.
+interface QueueView {
+  queue: ReviewQueue;
+  viewer: string;            // your GitHub login
+  status: Record<number, PrStatus | null>; // null: GitHub doesn't know the PR (deleted, or the number is wrong)
+}
+
+// GET /api/queues, for the dashboard.
+interface QueueSummary {
+  repo: RepoKey;
+  writtenAt: string;
+  count: number;             // PRs in the queue
+}
+
+type CiState = 'success' | 'failure' | 'pending';
+type ReviewEvent = 'APPROVED' | 'CHANGES_REQUESTED' | 'COMMENTED' | 'DISMISSED' | 'PENDING';
+
+interface PrStatus {
+  number: number;
+  title: string;
+  url: string;
+  author: string;
+  state: PullRequest['state'];
+  headSha: string;
+  updatedAt: string;
+  additions: number;
+  deletions: number;
+  ci: CiState | null;        // null: no checks
+  conflicting: boolean;
+  yourReview: { state: ReviewEvent; sha: string } | null; // your latest review, and the head it was on
+}
+
+// One PR's review, for the bar on its page: where it stands, and where it is in its queue.
+interface ReviewState {
+  viewer: string;
+  pr: PrStatus;
+  queue: { repo: RepoKey; group: string; item: QueueItem; position: number; total: number; prev: number | null; next: number | null } | null;
+}
+
+// POST /api/review/:id. `sha` is the head you were looking at: an action on
+// a PR that has moved since is refused, so you never approve or merge
+// commits you haven't seen. Merge also needs your approval on that head.
+type ReviewAction = 'approve' | 'request-changes' | 'comment' | 'close' | 'merge';
+
+interface ReviewRequest {
+  action: ReviewAction;
+  sha: string;
+  body?: string;
+}
+
 // ─── Saved state (~/.pridm/state.json), written by pridm ──
 
 interface PridmState {
@@ -215,4 +298,6 @@ export {
   type SurfaceRef, type Category, type Focus, type CategoryStat, type WordCounts, type DeltaSummary, type DeltaList,
   type DeltaOverview, type CategoryDiff, type FileStatus, type FileStat, type FileChange,
   type CodeDiff, type MarkdownDiff, type MarkdownPiece, type CategoryGlobs, type CategoryConfig, type PridmState,
+  type Advice, type ReviewQueue, type QueueGroup, type QueueItem, type QueueView, type QueueSummary, type CiState, type ReviewEvent,
+  type PrStatus, type ReviewState, type ReviewAction, type ReviewRequest,
 };

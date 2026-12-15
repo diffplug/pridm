@@ -41,6 +41,8 @@ node /path/to/pridm/src/server/show.ts https://github.com/diffplug/pridm/pull/9
 
 It also takes a PR number or a branch, in the repo of the folder you run it from, and with nothing it shows the checkout you're in. Any PR you can read works, merged and closed ones included, as long as its repo is cloned in your scan folders.
 
+For a repo with a pile of open PRs, have an agent write a [review queue](specs/architecture/queues.md): pridm then walks you through them in its order, and you approve, ask for changes, close, or merge from each PR's page. Merge only ever merges the commit you approved.
+
 Without Dormouse, `bun run start` prints an address to open in a browser.
 
 ## Specs
@@ -51,6 +53,7 @@ Without Dormouse, `bun run start` prints an address to open in a browser.
   - [Categories](specs/architecture/categories.md): glob rules keyed by origin
   - [Discovery](specs/architecture/discovery.md): finding worktrees, PRs, and Dormouse surfaces
   - [Diffs](specs/architecture/diffs.md): Monaco for code, a merged document in MDXEditor for markdown
+  - [Review queues](specs/architecture/queues.md): an agent orders a repo's PRs; you review and merge them in pridm
 - **UI**
   - [Viewing a delta](specs/ui/viewing.md): collapsed categories and what loads when
   - [Design](specs/ui/design.md): Primer, and one set of diff colors for code and markdown

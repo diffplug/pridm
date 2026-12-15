@@ -1,5 +1,5 @@
 tools:
-  # Review dashboard for every change in progress: your local checkouts and open PRs, each diff split into spec, prod, test, and other. For a person to read. Agents: to show someone a change, run `node src/server/show.ts <PR URL>` from this file's folder; it reuses the pridm open in this Workspace. To read a change yourself, use git and gh.
+  # Review dashboard for every change in progress: your local checkouts and open PRs, each diff split into spec, prod, test, and other. For a person to read. Agents: to show someone a change, run `node src/server/show.ts <PR URL>` from this file's folder; it reuses the pridm open in this Workspace. To read a change yourself, use git and gh. To put a repo's open PRs in review order for a person, write ~/.pridm/queues/<host>/<owner>/<repo>.json as specs/architecture/queues.md describes, read-only on GitHub.
   pridm:
     run: [node, $HERE/src/server/main.ts]
     prespawn_dedupe: [pridm, $HERE]

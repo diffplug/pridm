@@ -2,7 +2,7 @@
 // relative, because the Dor Tool serves the page under an unguessable path.
 
 import { useEffect, useState } from 'react';
-import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus } from '../types.ts';
+import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus, QueueSummary, QueueView, RepoKey, ReviewRequest, ReviewState } from '../types.ts';
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`api/${path}`);
@@ -23,6 +23,15 @@ export const api = {
   setFocus: async (deltaId: DeltaId, focus: Focus) => {
     const res = await fetch(`api/focus/${id(deltaId)}`, { method: 'POST', body: JSON.stringify({ focus }) });
     if (!res.ok) throw new Error((await res.json()).error ?? res.statusText);
+  },
+  queues: () => get<QueueSummary[]>('queues'),
+  queue: (repo: RepoKey) => get<QueueView>(`queues/${encodeURIComponent(repo)}`),
+  review: (repo: RepoKey, number: number) => get<ReviewState>(`review/${encodeURIComponent(repo)}/${number}`),
+  act: async (repo: RepoKey, number: number, request: ReviewRequest): Promise<ReviewState> => {
+    const res = await fetch(`api/review/${encodeURIComponent(repo)}/${number}`, { method: 'POST', body: JSON.stringify(request) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error ?? res.statusText);
+    return body as ReviewState;
   },
 };
 

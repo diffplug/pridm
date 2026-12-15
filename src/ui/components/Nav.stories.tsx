@@ -46,10 +46,20 @@ export const OnProject: Story = {
 export const OnDelta: Story = {
   args: { crumbs: [{ label: 'diffplug/pridm', href: '#/project/github.com%2Fdiffplug%2Fpridm' }, { label: 'Show single-line code changes on one line' }] },
 };
+export const OnQueuedPr: Story = {
+  args: {
+    crumbs: [
+      { label: 'diffplug/spotless', href: '#/project/github.com%2Fdiffplug%2Fspotless' },
+      { label: 'Review queue', href: '#/queue/github.com%2Fdiffplug%2Fspotless' },
+      { label: 'Fix expandWildcardImports failing on type variables' },
+    ],
+  },
+};
 export const Bare: Story = { args: {} };
 
 export const OnDashboardDark = dark(OnDashboard);
 export const RefreshingDark = dark(Refreshing);
 export const OnProjectDark = dark(OnProject);
 export const OnDeltaDark = dark(OnDelta);
+export const OnQueuedPrDark = dark(OnQueuedPr);
 export const BareDark = dark(Bare);
