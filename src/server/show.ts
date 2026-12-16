@@ -17,6 +17,7 @@ interface Surface {
   tool_name?: string;
   view: string;
   url: string | null;
+  command_line?: string;
 }
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -42,8 +43,10 @@ function fail(message: string): never {
 }
 
 // Only this Workspace's. By name, so it's found whether it came from this
-// project's dormouse.yml or was imported into the user file.
-const find = (): Surface | undefined => (dor('list').surfaces as Surface[]).find((s) => s.tool_name === 'pridm');
+// project's dormouse.yml or was imported into the user file. Not one a queue
+// started on a single PR, whose command names it after main.ts.
+const find = (): Surface | undefined =>
+  (dor('list').surfaces as Surface[]).find((s) => s.tool_name === 'pridm' && !/main\.ts\s+\S/.test(s.command_line ?? ''));
 
 let surface = find();
 if (!surface) {

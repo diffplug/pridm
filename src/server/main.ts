@@ -1,5 +1,7 @@
-// `dor tool pridm`: builds the page if its source changed, serves it, and tells
-// Dormouse where it is. Outside Dormouse, open the address it prints.
+// `dor tool pridm [<PR delta id>]`: builds the page if its source changed,
+// serves it, and tells Dormouse where it is. Outside Dormouse, open the address
+// it prints. Given a PR, as a queue opens one in a pane of its own (panes.ts),
+// the page starts on it.
 
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,6 +10,7 @@ import { announceTool, tellHost } from '@dor-tools/scaffold/server';
 import { toolAnnouncement } from '@dor-tools/scaffold/shared';
 import { build } from 'vite';
 import { routeHash, type Route } from '../ui/route.ts';
+import { parseNumberedId } from './discover.ts';
 import { startPridm } from './tool.ts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -39,5 +42,7 @@ const go = (route: Route) => {
 
 // Exits at once when stopped, rather than waiting on a git fetch.
 const tool = await startPridm(dist, { go, release: async () => process.exit(0) });
-announceTool({ ...tool, path: tool.prefix }, 'pridm');
+const pr = process.argv[2] ? parseNumberedId(process.argv[2]) : null;
+if (process.argv[2] && !pr) console.error(`${process.argv[2]} isn't a PR, like github.com/owner/repo#123, so this shows the dashboard`);
+announceTool({ ...tool, path: pr ? `${tool.prefix}${routeHash({ page: 'delta', id: process.argv[2]!, open: [] })}` : tool.prefix }, pr ? `pridm #${pr.number}` : 'pridm');
 console.log(`pridm is at http://127.0.0.1:${tool.port}${tool.prefix}`);

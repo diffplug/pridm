@@ -5,7 +5,7 @@ import { done } from '../../shared/review.ts';
 // A repo's review queue: the agent's groups, in its order, each PR with the
 // agent's advice and where it stands now. A PR you've dealt with is dimmed:
 // merged, closed, or reviewed by you on its current head. Each row links to
-// the PR in pridm.
+// the PR in pridm: in a Dormouse pane of its own where it can be (data-pr; src/ui/panes.ts).
 export interface QueueListProps {
   view: QueueView;
   hrefFor: (number: number) => string;
@@ -32,7 +32,7 @@ export function QueueList({ view, hrefFor }: QueueListProps) {
           </h3>
           {g.why && <p className="pridm-queue-why pridm-muted">{g.why}</p>}
           {g.prs.map((item) => (
-            <QueueRow key={item.number} item={item} pr={status[item.number] ?? null} href={hrefFor(item.number)} />
+            <QueueRow key={item.number} item={item} pr={status[item.number] ?? null} href={hrefFor(item.number)} id={`${queue.repo}#${item.number}`} />
           ))}
         </section>
       ))}
@@ -40,7 +40,7 @@ export function QueueList({ view, hrefFor }: QueueListProps) {
   );
 }
 
-function QueueRow({ item, pr, href }: { item: QueueItem; pr: PrStatus | null; href: string }) {
+function QueueRow({ item, pr, href, id }: { item: QueueItem; pr: PrStatus | null; href: string; id: string }) {
   if (!pr)
     return (
       <div className="pridm-row" data-done="">
@@ -67,7 +67,7 @@ function QueueRow({ item, pr, href }: { item: QueueItem; pr: PrStatus | null; hr
   return (
     <div className="pridm-row pridm-queue-row" data-done={done(pr) ? '' : undefined}>
       <div className="pridm-row-main">
-        <a className="pridm-row-title" href={href}>
+        <a className="pridm-row-title" href={href} data-pr={id}>
           {pr.title}
         </a>
         <div className="pridm-row-facts">
