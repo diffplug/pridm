@@ -68,10 +68,14 @@ export function keepLinksInPage(doc: Document = document): void {
     const url = new URL(a.getAttribute('href')!, doc.location.href);
     const target = linkTarget(url.href, doc.location.href);
     e.preventDefault();
-    if (target === 'route') {
-      if (url.hash === doc.location.hash) return;
-      history.pushState(null, '', url.hash || '#/');
-      window.dispatchEvent(new HashChangeEvent('hashchange'));
-    } else if (target === 'new-tab') window.open(url.href, '_blank', 'noopener');
+    if (target === 'route') followRoute(url.hash, doc);
+    else if (target === 'new-tab') window.open(url.href, '_blank', 'noopener');
   });
+}
+
+// Goes to a route of this page, as a click on its link would.
+export function followRoute(hash: string, doc: Document = document): void {
+  if (hash === doc.location.hash) return;
+  history.pushState(null, '', hash || '#/');
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
 }

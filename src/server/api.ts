@@ -10,6 +10,7 @@
 //   GET /api/queues/:repo            QueueView
 //   GET /api/review/:repo/:number    ReviewState
 //   POST /api/review/:repo/:number   body ReviewRequest; answers the new ReviewState
+//   POST /api/open                   body {"id": "<PR delta id>", "preview": boolean}; answers OpenAnswer
 //
 // Ids contain "/" and ":", so they're URL-encoded. The server is long-lived:
 // it remembers how to re-read each delta from the last listing, but every
@@ -28,6 +29,7 @@ import {
 import { onePr, openPrs, type Pr } from './prs.ts';
 import { act, listQueues, QueueError, queueView, readQueue, reviewState } from './queues.ts';
 import { normalizeOrigin } from './origin.ts';
+import { openPr } from './panes.ts';
 import type { Route } from '../ui/route.ts';
 import { fileChange, fileStats } from './sources/git.ts';
 
@@ -166,6 +168,12 @@ async function show(req: IncomingMessage, go: (route: Route) => void): Promise<{
   return { id: delta.id, title: delta.title };
 }
 
+async function open(req: IncomingMessage) {
+  const { id, preview } = await readBody(req);
+  if (typeof id !== 'string' || typeof preview !== 'boolean') throw new HttpError(400, 'id must be a string and preview a boolean');
+  return openPr(id, preview);
+}
+
 async function unlisted(target: string, here: Parameters<typeof prsNamed>[1]): Promise<BulkDelta | null> {
   let missing: unknown = null;
   for (const { repo, number } of prsNamed(target, here)) {
@@ -195,6 +203,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse, path: st
   try {
     if (req.method === 'POST' && parts[0] === 'focus' && parts.length === 2) body = await focus(parts[1]!, req);
     else if (req.method === 'POST' && path === '/show' && go) body = await show(req, go);
+    else if (req.method === 'POST' && path === '/open') body = await open(req);
     else if (req.method === 'GET' && path === '/queues') body = listQueues();
     else if (req.method === 'GET' && parts[0] === 'queues' && parts.length === 2) body = await queueView(parts[1]!);
     else if (parts[0] === 'review' && parts.length === 3) {

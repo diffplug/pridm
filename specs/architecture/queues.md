@@ -6,7 +6,7 @@ For a repo with more open PRs than you can hold in your head. An agent reads the
 
 1. **An agent writes the queue.** Read-only on GitHub: it never reviews, comments, or merges. It writes `~/.pridm/queues/<repo>.json`, e.g. `~/.pridm/queues/github.com/diffplug/spotless.json`. Ask it again whenever the queue goes stale; the file is replaced whole.
 2. **You go through it in pridm.** `node src/server/show.ts --queue <repo URL>` opens it in the pridm already open in your Workspace. The dashboard lists every queue at the top. A queue's page (`#/queue/<repo>`) shows the groups in order, each PR with the agent's advice and note, and where it stands now: CI, conflicts, your review, merged or closed. PRs you've dealt with are dimmed.
-3. **You act on each PR from its page.** Clicking a PR opens it as a delta (`#/delta/<repo>#<number>`), with a review bar above the diff: the agent's note, Previous and Next through the queue, a message box, and the actions.
+3. **You act on each PR from its page.** Clicking a PR opens it as a delta (`#/delta/<repo>#<number>`), with a review bar above the diff: the agent's note, Previous and Next through the queue, a message box, and the actions. In Dormouse it opens in a pane of its own ([below](#in-panes-of-their-own)).
 
 The repo must be cloned in your scan folders, as for any PR pridm opens.
 
@@ -38,6 +38,16 @@ The repo must be cloned in your scan folders, as for any PR pridm opens.
 - **Each PR appears once.** The order is the groups' order, then the order inside each.
 
 A good order clears quick, low-risk, green PRs first so the queue shrinks; puts PRs others depend on before them; merges in an order that minimizes rebases; and leaves design questions and likely closes for last.
+
+## In panes of their own
+
+In Dormouse, the queue works like a file browser: a click on a PR previews it in a pane beside the queue, the next click replaces that preview, and a double click keeps the PR open in a pane of its own. Previous and Next replace the preview too.
+
+- **Each PR pane is its own pridm**, started on that PR: `dor tool pridm -- <repo>#<number>`. A preview adds `--preview --slot <repo>`, so every preview of a repo's queue shares one pane, whichever pane asked. See Dormouse's spec, `docs/specs/dor-tool.md` → "Preview slot".
+- **The page asks its server** (`POST /api/open`, [`src/server/panes.ts`](../../src/server/panes.ts)), which runs `dor` the way this pridm was started: `--global` when it's the user file's pridm, else from this checkout.
+- **Where it can't, the PR opens in the same page, as before:** outside Dormouse, with a `dor` that doesn't know `--slot`, or when `dor` fails. The browser console says why.
+- **`dormouse.yml` must key pridm by its arguments**, `prespawn_dedupe: [pridm, $HERE, $ARGS]`, so each PR is a Tool of its own and a PR already kept open is shown rather than started again. A Dormouse without keyed slots rejects `$ARGS` there and fails the whole file, so that line changes once a Dormouse with them is released.
+- `show.ts` steers the pridm with no PR, never a PR pane.
 
 ## Acting on a PR
 

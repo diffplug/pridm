@@ -32,8 +32,9 @@ src/
     review.ts              which review actions a PR allows (tested)
     language.ts            Monaco language ids by file extension
   server/
-    main.ts                `dor tool pridm`: build if needed, serve, announce
+    main.ts                `dor tool pridm [<PR>]`: build if needed, serve, announce
     show.ts                shows one change in the pridm that's already open
+    panes.ts               opens a PR in a Dormouse pane of its own (tested)
     tool.ts                the Dor Tool's server: the built page and /api (tested)
     api.ts                 the /api routes, and the Vite plugin that serves them in dev
     exec.ts                run git / gh / dor, in parallel with a limit
@@ -50,6 +51,7 @@ src/
     App.tsx                the dashboard and delta pages
     route.ts               hash routing, with open categories in the URL (tested)
     api.ts                 fetch from /api
+    panes.ts               PR links that open in panes of their own, else in the page
     theme.ts               Primer setup, Monaco theme, light/dark
     monaco.ts              bundles the local monaco-editor and its workers
     stories.ts             dark twins, and waiting for diffs to draw
@@ -76,6 +78,7 @@ test/
 | `GET /api/queues/:repo` | `QueueView`: a queue, with where each PR stands on GitHub |
 | `GET /api/review/:repo/:number` | `ReviewState`: one PR's standing, and its place in its queue |
 | `POST /api/review/:repo/:number` | body `ReviewRequest`; approves, requests changes, comments, closes, or merges. See [Review queues](architecture/queues.md#acting-on-a-pr) |
+| `POST /api/open` | body `{"id": "<repo>#<number>", "preview": boolean}`; `OpenAnswer`. Opens a PR in a Dormouse pane of its own. See [Review queues](architecture/queues.md#in-panes-of-their-own) |
 | `POST /api/show` | body `{"target": "<any PR's URL or number, a branch, or empty>", "cwd": "...", "queue"?: true}`; moves the Tool's page to that delta, or with `queue`, to the review queue of the repo `target` names or of `cwd`'s checkout. Only as a Dor Tool |
 
 Ids contain `/` and `:`, so they're URL-encoded.
@@ -87,7 +90,7 @@ Ids contain `/` and `:`, so they're URL-encoded.
 - **It builds the page when its source is newer than `dist/`**, which takes about 8 seconds, and otherwise starts at once. After editing pridm, restart the Tool to see the change, or use `bun run dev`.
 - **Every address is under a random path, made fresh each run**, and a request from another site is refused, because the page shows code from private repos. So the page only uses relative addresses (`base: './'` in `vite.config.ts`, `api/…` in `src/ui/api.ts`). The guard allows `GET` and `POST` only.
 - **It announces its port under the run's key**, `DOR_TOOL_KEY`. Importing the scaffold takes the key out of the environment, so `git` and `gh` never inherit it; `exec.ts` reads the environment when it runs a command, not when it loads.
-- **One pridm per Workspace, reused for every change.** `show.ts` finds it with `dor list`, or starts it, and posts to `/api/show`. The server then announces a new `path`, and Dormouse moves the page there. `dor tool pridm <PR>` can't do this: when the Tool is already running, Dormouse shows it and drops the arguments.
+- **One pridm per Workspace, reused for every change.** `show.ts` finds it with `dor list`, or starts it, and posts to `/api/show`. The server then announces a new `path`, and Dormouse moves the page there. `dor tool pridm <PR>` can't do this: when the Tool is already running, Dormouse shows it and drops the arguments. A queue's PRs are the exception: each opens in a pridm of its own ([Review queues](architecture/queues.md#in-panes-of-their-own)).
 - **Colors follow Dormouse's theme**, or light and dark follow the system's outside it. See [Design](ui/design.md#dormouses-theme).
 - **It doesn't report unsaved changes or announce `save`**: pins and mutes are saved as they're made. It doesn't announce `dehydrate` either, so Dormouse never stops it while it's out of sight.
 

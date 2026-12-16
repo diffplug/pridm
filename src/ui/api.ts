@@ -2,7 +2,7 @@
 // relative, because the Dor Tool serves the page under an unguessable path.
 
 import { useEffect, useState } from 'react';
-import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus, QueueSummary, QueueView, RepoKey, ReviewRequest, ReviewState } from '../types.ts';
+import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus, OpenAnswer, QueueSummary, QueueView, RepoKey, ReviewRequest, ReviewState } from '../types.ts';
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`api/${path}`);
@@ -32,6 +32,12 @@ export const api = {
     const body = await res.json();
     if (!res.ok) throw new Error(body.error ?? res.statusText);
     return body as ReviewState;
+  },
+  openPr: async (deltaId: DeltaId, preview: boolean): Promise<OpenAnswer> => {
+    const res = await fetch('api/open', { method: 'POST', body: JSON.stringify({ id: deltaId, preview }) });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error ?? res.statusText);
+    return body as OpenAnswer;
   },
 };
 

@@ -301,3 +301,7 @@ export {
   type Advice, type ReviewQueue, type QueueGroup, type QueueItem, type QueueView, type QueueSummary, type CiState, type ReviewEvent,
   type PrStatus, type ReviewState, type ReviewAction, type ReviewRequest,
 };
+
+// What came of asking to open a PR in a pane of its own (POST /api/open). When
+// it wasn't opened, the page shows the PR itself.
+export type OpenAnswer = { opened: true } | { opened: false; why: string };

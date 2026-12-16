@@ -51,12 +51,12 @@ export function ReviewBar({ state, seenSha, busy = null, error = null, onAct, hr
             </span>
             <span className="pridm-review-steps">
               {queue.prev !== null && (
-                <a href={hrefFor(queue.prev)} title={`#${queue.prev}`}>
+                <a href={hrefFor(queue.prev)} title={`#${queue.prev}`} data-pr={`${queue.repo}#${queue.prev}`}>
                   <ArrowLeftIcon size={14} /> Previous
                 </a>
               )}
               {queue.next !== null && (
-                <a href={hrefFor(queue.next)} title={`#${queue.next}`}>
+                <a href={hrefFor(queue.next)} title={`#${queue.next}`} data-pr={`${queue.repo}#${queue.next}`}>
                   Next <ArrowRightIcon size={14} />
                 </a>
               )}
