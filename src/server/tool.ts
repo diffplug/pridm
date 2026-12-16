@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { reply, resolveInside, startToolServer, type ToolServer } from '@dor-tools/scaffold/server';
 import { HttpError, pathSegments } from '@dor-tools/scaffold/shared';
-import type { DeltaId } from '../types.ts';
+import type { Route } from '../ui/route.ts';
 import { handle } from './api.ts';
 
 // Inline scripts are for Dormouse, which adds one to carry its theme to the page.
@@ -30,7 +30,7 @@ const TYPES: Record<string, string> = {
   '.ttf': 'font/ttf',
 };
 
-export function startPridm(dist: string, { go, release }: { go?: (id: DeltaId) => void; release?: () => Promise<void> } = {}): Promise<ToolServer> {
+export function startPridm(dist: string, { go, release }: { go?: (route: Route) => void; release?: () => Promise<void> } = {}): Promise<ToolServer> {
   return startToolServer({
     csp: CSP,
     post: true,

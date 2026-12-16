@@ -7,8 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { announceTool, tellHost } from '@dor-tools/scaffold/server';
 import { toolAnnouncement } from '@dor-tools/scaffold/shared';
 import { build } from 'vite';
-import type { DeltaId } from '../types.ts';
-import { routeHash } from '../ui/route.ts';
+import { routeHash, type Route } from '../ui/route.ts';
 import { startPridm } from './tool.ts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -33,8 +32,8 @@ if (!existsSync(page) || statSync(page).mtimeMs < Math.max(...SOURCES.map((s) =>
 // it was already told, so `n` makes each one new: asking for the same delta
 // again works after you've clicked away from it.
 let n = 0;
-const go = (id: DeltaId) => {
-  const path = `${tool.prefix}?n=${++n}${routeHash({ page: 'delta', id, open: [] })}`;
+const go = (route: Route) => {
+  const path = `${tool.prefix}?n=${++n}${routeHash(route)}`;
   tellHost((key) => toolAnnouncement({ port: tool.port, path }, key, { title: 'pridm' }));
 };
 

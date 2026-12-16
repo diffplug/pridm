@@ -14,6 +14,8 @@ This works because components only take data as props, and fetching happens in a
 - **Delta header:** a merged PR, with no pin or mute buttons.
 - **Expandos:** an expand bar between changes, at the top, at the bottom; a long spec folded, expanded down once, expanded all.
 - **Dashboard:** several deltas in more than one project, empty.
+- **Review queue:** merged, closed, approved, changes asked for on an older head, checks failing, pending, and conflicting, pushed to since the agent read it, a PR GitHub doesn't know; no summary.
+- **Review bar:** nothing done yet, approved (merge on), approved on an earlier commit, checks failing, conflicting, pushed to after the page loaded, merging, GitHub refused, merged, not in a queue, your own.
 - **Nav:** on the dashboard, refreshing, on one project, on a delta, bare (while loading).
 - **Code diff:** added, deleted, modified, renamed, binary, a large file.
 - **Markdown diff:** a word changed in a paragraph, a heading renamed, a list item added, a block deleted, a code block changed, a table changed.

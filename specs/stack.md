@@ -29,6 +29,7 @@ src/
     classify.ts            puts paths into categories (tested)
     overview.ts            groups files into DeltaOverview / CategoryDiff (tested)
     fold.ts                which markdown blocks to show, and which to fold (tested)
+    review.ts              which review actions a PR allows (tested)
     language.ts            Monaco language ids by file extension
   server/
     main.ts                `dor tool pridm`: build if needed, serve, announce
@@ -39,6 +40,7 @@ src/
     origin.ts              normalize remote URLs into RepoKeys (tested)
     config.ts              read ~/.pridm/categories.json and state.json; save pin and mute (tested)
     prs.ts                 your open PRs, from one GitHub GraphQL query
+    queues.ts              review queues, PR standing, and review actions (tested)
     discover.ts            checkouts + PRs → BulkDelta[], and the join (tested)
     surfaces.ts            dor list → SurfaceRef[] per delta (not yet)
     sources/
@@ -53,7 +55,7 @@ src/
     stories.ts             dark twins, and waiting for diffs to draw
     components/            CategoryCounts, CategorySection, CodeDiffView, Dashboard,
                            DeltaRow, DeltaView, ExpandBar, FileDiffView, FocusButtons,
-                           MarkdownDiffView, PlusMinus
+                           MarkdownDiffView, PlusMinus, QueueList, ReviewBar
     fixtures/              typed example data for stories
       real/self.json       pridm's own history, from its first commit to a pinned one, as a
                            delta; `bun run fixture:self`
@@ -70,7 +72,11 @@ test/
 | `GET /api/deltas/:id` | `DeltaOverview` |
 | `GET /api/deltas/:id/:category` | `CategoryDiff` |
 | `POST /api/focus/:id` | body `{"focus": "pinned" \| "normal" \| "muted"}`; saved in `~/.pridm/state.json` |
-| `POST /api/show` | body `{"target": "<any PR's URL or number, a branch, or empty>", "cwd": "..."}`; moves the Tool's page to that delta. Only as a Dor Tool |
+| `GET /api/queues` | `QueueSummary[]`: every queue in `~/.pridm/queues` |
+| `GET /api/queues/:repo` | `QueueView`: a queue, with where each PR stands on GitHub |
+| `GET /api/review/:repo/:number` | `ReviewState`: one PR's standing, and its place in its queue |
+| `POST /api/review/:repo/:number` | body `ReviewRequest`; approves, requests changes, comments, closes, or merges. See [Review queues](architecture/queues.md#acting-on-a-pr) |
+| `POST /api/show` | body `{"target": "<any PR's URL or number, a branch, or empty>", "cwd": "...", "queue"?: true}`; moves the Tool's page to that delta, or with `queue`, to the review queue of the repo `target` names or of `cwd`'s checkout. Only as a Dor Tool |
 
 Ids contain `/` and `:`, so they're URL-encoded.
 

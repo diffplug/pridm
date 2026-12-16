@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { DEFAULT_CATEGORIES, type CategoryConfig, type CategoryGlobs, type DeltaId, type Focus, type PridmState, type RepoKey } from '../types.ts';
 
-const dir = () => process.env.PRIDM_HOME ?? join(homedir(), '.pridm');
+export const dir = () => process.env.PRIDM_HOME ?? join(homedir(), '.pridm');
 
 function readJson<T>(name: string): Partial<T> {
   const path = join(dir(), name);

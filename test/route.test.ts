@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { parseRoute, routeHash } from '../src/ui/route.ts';
+import { linkTarget, parseRoute, routeHash } from '../src/ui/route.ts';
 
 test('dashboard', () => {
   expect(parseRoute('')).toEqual({ page: 'dashboard' });
@@ -22,4 +22,19 @@ test('one project', () => {
 
 test('no open categories', () => {
   expect(parseRoute('#/delta/abc')).toEqual({ page: 'delta', id: 'abc', open: [] });
+});
+
+test('a review queue', () => {
+  const route = { page: 'queue' as const, repo: 'github.com/diffplug/spotless' };
+  expect(routeHash(route)).toBe('#/queue/github.com%2Fdiffplug%2Fspotless');
+  expect(parseRoute(routeHash(route))).toEqual(route);
+});
+
+test('a link stays in the page only if it is one of its routes', () => {
+  const here = 'http://127.0.0.1:5000/x7f3/?n=2#/queue/github.com%2Fdiffplug%2Fspotless';
+  expect(linkTarget('#/delta/github.com%2Fdiffplug%2Fspotless%233233', here)).toBe('route');
+  expect(linkTarget('https://github.com/diffplug/spotless/pull/3233', here)).toBe('new-tab');
+  expect(linkTarget('docs/README.md', here)).toBe('nowhere');
+  expect(linkTarget('/etc/passwd', here)).toBe('nowhere');
+  expect(linkTarget('mailto:someone@example.com', here)).toBe('nowhere');
 });

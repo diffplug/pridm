@@ -5,7 +5,11 @@
 //   GET /api/deltas/:id              DeltaOverview
 //   GET /api/deltas/:id/:category    CategoryDiff
 //   POST /api/focus/:id              body {"focus": "pinned" | "normal" | "muted"}
-//   POST /api/show                   body {"target": "...", "cwd": "..."}, only as a Dor Tool
+//   POST /api/show                   body {"target": "...", "cwd": "...", "queue"?: true}, only as a Dor Tool
+//   GET /api/queues                  QueueSummary[]
+//   GET /api/queues/:repo            QueueView
+//   GET /api/review/:repo/:number    ReviewState
+//   POST /api/review/:repo/:number   body ReviewRequest; answers the new ReviewState
 //
 // Ids contain "/" and ":", so they're URL-encoded. The server is long-lived:
 // it remembers how to re-read each delta from the last listing, but every
@@ -22,6 +26,9 @@ import {
   type Checkout, type LocalDelta,
 } from './discover.ts';
 import { onePr, openPrs, type Pr } from './prs.ts';
+import { act, listQueues, QueueError, queueView, readQueue, reviewState } from './queues.ts';
+import { normalizeOrigin } from './origin.ts';
+import type { Route } from '../ui/route.ts';
 import { fileChange, fileStats } from './sources/git.ts';
 
 // How to re-read each delta from the last listing.
@@ -137,17 +144,25 @@ async function diff(id: DeltaId, category: string): Promise<CategoryDiff> {
   return categoryDiff(id, category, files);
 }
 
-// Finds the delta that show.ts asks for, and moves the page to it.
-async function show(req: IncomingMessage, go: (id: DeltaId) => void): Promise<{ id: DeltaId; title: string }> {
-  const { target, cwd } = await readBody(req);
+// Finds the delta that show.ts asks for, and moves the page to it. With
+// `queue`, the review queue of the repo `target` names, or of the checkout.
+async function show(req: IncomingMessage, go: (route: Route) => void): Promise<{ id: DeltaId; title: string }> {
+  const { target, cwd, queue } = await readBody(req);
   if (typeof target !== 'string' || typeof cwd !== 'string') throw new HttpError(400, 'target and cwd must be strings');
+  if (queue) {
+    const repo = (target && (normalizeOrigin(target) ?? target)) || (await inspect(cwd).catch(() => null))?.repo;
+    if (!repo) throw new HttpError(400, `Name a repo, or run this in a checkout of one`);
+    if (!readQueue(repo)) throw new HttpError(404, `There's no review queue for ${repo}. See specs/architecture/queues.md`);
+    go({ page: 'queue', repo });
+    return { id: repo, title: `the review queue of ${repo}` };
+  }
   // Only a PR's URL makes sense outside a checkout.
   const [here, list] = await Promise.all([inspect(cwd).catch(() => null), deltas()]);
   const found = findDelta(list.deltas, target, here);
   if (found?.unavailable) throw new HttpError(404, found.unavailable);
   const delta = found?.delta ?? (await unlisted(target, here));
   if (!delta) throw new HttpError(404, [`${target || cwd} isn't a PR, or a checkout with changes.`, ...list.warnings].join('\n'));
-  go(delta.id);
+  go({ page: 'delta', id: delta.id, open: [] });
   return { id: delta.id, title: delta.title };
 }
 
@@ -174,12 +189,21 @@ class HttpError extends Error {
 
 // `path` is what follows /api: /deltas, /deltas/<id>, /deltas/<id>/<category>
 // `go` moves the page to a delta, where something can.
-export async function handle(req: IncomingMessage, res: ServerResponse, path: string, go?: (id: DeltaId) => void): Promise<void> {
+export async function handle(req: IncomingMessage, res: ServerResponse, path: string, go?: (route: Route) => void): Promise<void> {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   let body: unknown;
   try {
     if (req.method === 'POST' && parts[0] === 'focus' && parts.length === 2) body = await focus(parts[1]!, req);
     else if (req.method === 'POST' && path === '/show' && go) body = await show(req, go);
+    else if (req.method === 'GET' && path === '/queues') body = listQueues();
+    else if (req.method === 'GET' && parts[0] === 'queues' && parts.length === 2) body = await queueView(parts[1]!);
+    else if (parts[0] === 'review' && parts.length === 3) {
+      const number = Number(parts[2]);
+      if (!Number.isInteger(number)) throw new HttpError(400, `${parts[2]} isn't a PR number`);
+      if (req.method === 'GET') body = await reviewState(parts[1]!, number);
+      else if (req.method === 'POST') body = await act(parts[1]!, number, await readBody(req));
+      else throw new HttpError(404, `No route ${req.method} ${path}`);
+    }
     else if (req.method !== 'GET' || parts[0] !== 'deltas' || parts.length > 3) throw new HttpError(404, `No route ${req.method} ${path}`);
     else if (parts.length === 1) body = await deltas();
     else if (parts.length === 2) body = await overview(parts[1]!);
@@ -187,7 +211,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse, path: st
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify(body));
   } catch (e) {
-    res.statusCode = e instanceof HttpError ? e.status : 500;
+    res.statusCode = e instanceof HttpError || e instanceof QueueError ? e.status : 500;
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));
   }

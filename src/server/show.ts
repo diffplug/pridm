@@ -2,9 +2,11 @@
 // opens one if there's none. It never opens a second.
 //
 //   node src/server/show.ts [<PR URL> | <PR number> | <branch>]
+//   node src/server/show.ts --queue [<repo URL> | <repo key>]
 //
 // A number or a branch is in the repo of the folder you run it from. With
-// nothing, it's the checkout you run it from.
+// nothing, it's the checkout you run it from. --queue shows a repo's review
+// queue: the one named, or the checkout's.
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -59,11 +61,13 @@ for (let i = 0; !surface?.url; i++) {
   surface = find();
 }
 
+const queue = process.argv.includes('--queue');
+const args = process.argv.slice(2).filter((a) => a !== '--queue');
 const base = new URL(surface.url);
 const res = await fetch(new URL('api/show', base.origin + base.pathname), {
   method: 'POST',
   headers: { Origin: base.origin },
-  body: JSON.stringify({ target: process.argv[2] ?? '', cwd: process.cwd() }),
+  body: JSON.stringify({ target: args[0] ?? '', cwd: process.cwd(), queue }),
 }).catch((e: Error) => fail(`Couldn't reach pridm (${surface!.id}): ${e.message}`));
 const body = (await res.json().catch(() => ({}))) as { title?: string; error?: string };
 if (!res.ok) fail(body.error ?? `pridm (${surface.id}) answered ${res.status}`);

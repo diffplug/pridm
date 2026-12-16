@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus, RepoKey } from '../types.ts';
-import { api, patchCached, useLoad } from './api.ts';
+import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus, RepoKey, ReviewAction, ReviewState } from '../types.ts';
+import { api, patchCached, useLoad, type Loaded } from './api.ts';
 import { routeHash, useRoute } from './route.ts';
 import { Dashboard } from './components/Dashboard.tsx';
 import { DeltaView, withCollapsed } from './components/DeltaView.tsx';
 import { Nav, RefreshButton, repoName } from './components/Nav.tsx';
+import { QueueList } from './components/QueueList.tsx';
+import { ReviewBar } from './components/ReviewBar.tsx';
 
 export function App() {
   const [route, navigate] = useRoute();
@@ -16,6 +18,8 @@ export function App() {
     <main className="pridm-app">
       {route.page === 'dashboard' ? (
         <DashboardPage repo={route.repo} />
+      ) : route.page === 'queue' ? (
+        <QueuePage repo={route.repo} />
       ) : (
         <DeltaPage
           id={route.id}
@@ -61,6 +65,7 @@ const DELTAS = 'deltas';
 function DashboardPage({ repo }: { repo?: RepoKey }) {
   // Kept across page reloads: the listing is the slow load, and it's refreshed behind anyway.
   const [summaries, reload, busy] = useLoad(DELTAS, api.deltas, { persist: true });
+  const [queues] = useLoad('queues', api.queues);
   const [focus, setFocus, focusError] = useFocus();
   // Refresh when you come back to the tab, so it reflects work done elsewhere.
   useEffect(() => {
@@ -105,7 +110,11 @@ function DashboardPage({ repo }: { repo?: RepoKey }) {
           No changes in {repoName(repo)}. <a href={routeHash({ page: 'dashboard' })}>See every project</a>
         </p>
       ) : (
-        <Dashboard summaries={shown.map((s) => ({ ...s, focus: focus[s.delta.id] ?? s.focus }))} onFocus={setFocus} />
+        <Dashboard
+          summaries={shown.map((s) => ({ ...s, focus: focus[s.delta.id] ?? s.focus }))}
+          queues={queues.state === 'done' ? queues.value.filter((q) => !repo || q.repo === repo) : []}
+          onFocus={setFocus}
+        />
       )}
     </>
   );
@@ -121,6 +130,10 @@ interface DeltaPageProps {
 
 function DeltaPage({ id, open, setOpen, collapsed, onCollapse }: DeltaPageProps) {
   const [overview] = useLoad(id, () => api.overview(id));
+  // A PR's review, loaded here because its place in a queue is also a crumb.
+  const pr = overview.state === 'done' ? overview.value.delta.pr : null;
+  const repo = overview.state === 'done' ? overview.value.delta.repo : '';
+  const [review] = useLoad(pr ? reviewKey(repo, pr.number) : 'review:none', () => (pr ? api.review(repo, pr.number) : Promise.resolve(null)));
   const [focus, setFocus, focusError] = useFocus();
   const [diffs, setDiffs] = useState<Partial<Record<Category, CategoryDiff>>>({});
 
@@ -155,8 +168,15 @@ function DeltaPage({ id, open, setOpen, collapsed, onCollapse }: DeltaPageProps)
   const { delta } = overview.value;
   return (
     <>
-      <Nav crumbs={[{ label: repoName(delta.repo), href: routeHash({ page: 'dashboard', repo: delta.repo }) }, { label: delta.title }]} />
+      <Nav
+        crumbs={[
+          { label: repoName(delta.repo), href: routeHash({ page: 'dashboard', repo: delta.repo }) },
+          ...(review.state === 'done' && review.value?.queue ? [{ label: 'Review queue', href: routeHash({ page: 'queue', repo: delta.repo }) }] : []),
+          { label: delta.title },
+        ]}
+      />
       {focusError && <p className="pridm-warning">{focusError}</p>}
+      {delta.pr && <Review key={id} loaded={review} repo={delta.repo} number={delta.pr.number} seenSha={delta.pr.headSha} />}
       <DeltaView
         overview={{ ...overview.value, focus: focus[id] ?? overview.value.focus }}
         open={open}
@@ -167,5 +187,66 @@ function DeltaPage({ id, open, setOpen, collapsed, onCollapse }: DeltaPageProps)
         onFocus={overview.value.focus && ((f) => setFocus(id, f))}
       />
     </>
+  );
+}
+
+// A PR in pridm is opened by its number, which works for anyone's PR.
+const prHref = (repo: RepoKey, number: number) => routeHash({ page: 'delta', id: `${repo}#${number}`, open: [] });
+
+function QueuePage({ repo }: { repo: RepoKey }) {
+  const [view, reload, busy] = useLoad(`queue:${repo}`, () => api.queue(repo));
+  useEffect(() => {
+    const onFocus = () => reload();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  });
+  const crumbs = [{ label: repoName(repo), href: routeHash({ page: 'dashboard', repo }) }, { label: 'Review queue' }];
+  return (
+    <>
+      <Nav crumbs={crumbs}>
+        <RefreshButton onRefresh={reload} refreshing={busy} />
+      </Nav>
+      {view.state === 'loading' && <p className="pridm-muted">Asking GitHub where each PR stands…</p>}
+      {view.state === 'error' && <p className="pridm-attention">Couldn't load the queue: {view.error}</p>}
+      {view.state === 'done' && <QueueList view={view.value} hrefFor={(n) => prHref(repo, n)} />}
+    </>
+  );
+}
+
+// The review bar of one PR. What GitHub says now, kept up to date after each action.
+const reviewKey = (repo: RepoKey, number: number) => `review:${repo}#${number}`;
+
+function Review({ loaded, repo, number, seenSha }: { loaded: Loaded<ReviewState | null>; repo: RepoKey; number: number; seenSha: string }) {
+  const [acted, setActed] = useState<ReviewState | null>(null);
+  const [busy, setBusy] = useState<ReviewAction | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (loaded.state === 'loading' || (loaded.state === 'done' && !loaded.value)) return <p className="pridm-muted pridm-review-loading">Asking GitHub where #{number} stands…</p>;
+  if (loaded.state === 'error') return <p className="pridm-warning">Couldn't load #{number}'s reviews: {loaded.error}</p>;
+  const state = acted ?? loaded.value!;
+  const onAct = async (action: ReviewAction, body: string) => {
+    setBusy(action);
+    setError(null);
+    try {
+      const next = await api.act(repo, number, { action, sha: seenSha, body });
+      setActed(next);
+      patchCached<ReviewState>(reviewKey(repo, number), () => next);
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <ReviewBar
+      state={state}
+      seenSha={seenSha}
+      busy={busy}
+      error={error}
+      onAct={onAct}
+      hrefFor={(n) => prHref(repo, n)}
+      queueHref={state.queue ? routeHash({ page: 'queue', repo }) : undefined}
+    />
   );
 }
