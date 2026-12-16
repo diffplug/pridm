@@ -3,7 +3,8 @@ import { routeHash } from '../route.ts';
 
 // The bar across the top of every page: the logo, which goes back to the
 // dashboard, then where you are, then the page's own controls on the right.
-// A crumb with an href is a link; the last one is the page you're on.
+// A crumb with an href is a link; the last one is the page you're on. In a
+// narrow pane they clip, and each shows its whole label on hover.
 export interface Crumb {
   label: string;
   href?: string;
@@ -21,7 +22,7 @@ export function Nav({ crumbs = [], children }: NavProps) {
         priδm
       </a>
       {crumbs.map((c, i) => (
-        <span key={i} className="pridm-crumb" aria-current={i === crumbs.length - 1 ? 'page' : undefined}>
+        <span key={i} className="pridm-crumb" aria-current={i === crumbs.length - 1 ? 'page' : undefined} title={c.label}>
           <span className="pridm-muted">/</span>
           {c.href ? <a href={c.href}>{c.label}</a> : c.label}
         </span>

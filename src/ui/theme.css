@@ -371,10 +371,20 @@ html[data-color-mode][data-light-theme][class*='vscode-'] .mdxeditor {
   border-bottom: 1px solid var(--borderColor-default);
 }
 
+/* In a narrow pane every crumb clips with an ellipsis rather than running
+   into the next. The ones before the page's title give way first, down to a
+   few letters, so the title keeps what room there is. */
 .pridm-crumb {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--fgColor-muted);
   white-space: nowrap;
+}
+
+.pridm-crumb:not([aria-current]) {
+  flex-shrink: 100;
+  min-width: 6ch;
 }
 
 .pridm-crumb .pridm-muted {
@@ -384,8 +394,6 @@ html[data-color-mode][data-light-theme][class*='vscode-'] .mdxeditor {
 
 /* The last crumb is the page's title, which can be long. */
 .pridm-crumb[aria-current] {
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--fgColor-default);
   font-weight: 600;
 }
