@@ -55,6 +55,11 @@ export const OnQueuedPr: Story = {
     ],
   },
 };
+// As in a Dormouse pane a third of the screen wide, beside a review queue.
+export const OnQueuedPrNarrow: Story = {
+  ...OnQueuedPr,
+  decorators: [(Story) => <div style={{ width: 340 }}>{Story()}</div>],
+};
 export const Bare: Story = { args: {} };
 
 export const OnDashboardDark = dark(OnDashboard);
@@ -62,4 +67,5 @@ export const RefreshingDark = dark(Refreshing);
 export const OnProjectDark = dark(OnProject);
 export const OnDeltaDark = dark(OnDelta);
 export const OnQueuedPrDark = dark(OnQueuedPr);
+export const OnQueuedPrNarrowDark = dark(OnQueuedPrNarrow);
 export const BareDark = dark(Bare);
