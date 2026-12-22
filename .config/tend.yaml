@@ -1,6 +1,10 @@
 bot_name: dormouse-bot
 merge: restricted
 
+# The bot's jobs start with only Node.js and npm.
+setup:
+  - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
 secrets:
   allowed:
     - SELFIE_UPLOAD_TOKEN
