@@ -44,7 +44,7 @@ Listing everything, including the GitHub query, takes about 4 seconds for 69 fol
 
 Both sources sit behind one interface: list the changed files with their +/− counts, and load both versions of one file.
 
-- **Local git** handles local deltas, and PR-only deltas whose repo is cloned under `scanRoots`. For a PR-only delta it first runs `git fetch origin pull/<n>/head`.
+- **Local git** handles local deltas, and PR-only deltas whose repo is cloned under `scanRoots`. For a PR-only delta it first fetches the PR's commits if the clone doesn't have them, as described [above](#3-join).
   - Changed files: `git diff --numstat -M <base>` and `git diff --name-status -M <base>`.
   - New files git doesn't track yet: `git ls-files --others --exclude-standard`, because `git diff` leaves them out.
   - Uncommitted files: anything not in `git diff --name-only <base> HEAD`.
