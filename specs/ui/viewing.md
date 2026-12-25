@@ -26,7 +26,7 @@ The UI loads data in three levels, each only when needed:
 2. **`DeltaOverview`, when you open a delta:** the per-category counts, and each category's file list. Both come from `git diff --numstat`, so this is cheap.
 3. **`CategoryDiff`, when you expand a category:** both full versions of every file, plus the merged markdown for markdown files. This is the expensive part, and nobody pays for it in categories that stay collapsed.
 
-Markdown files are counted in **words**, shown as `+105w −686w`, because they're read as rendered text, not lines. Hovering shows the line counts. A category shows words only when every file in it is markdown, so a total never mixes units. The delta's overall total in its header is in lines. Words are whitespace-separated, the same chunks the merged markdown marks; markdown syntax on its own (`##`, `-`, `|`) doesn't count.
+Markdown files are counted in **words**, shown as `+105w −686w`, because they're read as rendered text, not lines. Hovering shows the line counts. A category shows words only when every file in it is markdown, so a total never mixes units. Words are whitespace-separated, the same chunks the merged markdown marks; markdown syntax on its own (`##`, `-`, `|`) doesn't count.
 
 ## Implementation
 
