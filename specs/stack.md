@@ -26,6 +26,7 @@ src/
   types.ts                 the data model, shared by server and UI
   shared/                  pure code, used by both the server and the UI
     mdmerge.ts             builds the merged markdown (tested)
+    words.ts               counts markdown changes in words (tested)
     classify.ts            puts paths into categories (tested)
     overview.ts            groups files into DeltaOverview / CategoryDiff (tested)
     fold.ts                which markdown blocks to show, and which to fold (tested)
@@ -46,18 +47,20 @@ src/
     surfaces.ts            dor list → SurfaceRef[] per delta (not yet)
     sources/
       git.ts               file list and contents from a local clone
-      github.ts            file list and contents from the GitHub API
+      github.ts            file list and contents from the GitHub API (not yet)
   ui/
+    main.tsx               mounts the page
     App.tsx                the dashboard and delta pages
     route.ts               hash routing, with open categories in the URL (tested)
     api.ts                 fetch from /api
     panes.ts               PR links that open in panes of their own, else in the page
     theme.ts               Primer setup, Monaco theme, light/dark
+    theme.css              Primer's CSS, with its variables set from Dormouse's theme
     monaco.ts              bundles the local monaco-editor and its workers
     stories.ts             dark twins, and waiting for diffs to draw
     components/            CategoryCounts, CategorySection, CodeDiffView, Dashboard,
                            DeltaRow, DeltaView, ExpandBar, FileDiffView, FocusButtons,
-                           MarkdownDiffView, PlusMinus, QueueList, ReviewBar
+                           MarkdownDiffView, Nav, PlusMinus, QueueList, ReviewBar
     fixtures/              typed example data for stories
       real/self.json       pridm's own history, from its first commit to a pinned one, as a
                            delta; `bun run fixture:self`

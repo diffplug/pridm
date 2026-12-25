@@ -25,7 +25,7 @@ Everything up to the Claude session works today. Showing the Claude session is o
 | 3–4. Live local deltas | Discovery of every checkout under `~/projects` (20 deltas from 69 folders in ~2 s); the `/api` routes; the dashboard; open categories in the URL | `main`, [PR #1](https://github.com/diffplug/pridm/pull/1) |
 | Next 1. Your open PRs | One GraphQL query; PRs joined to checkouts (forks too), compared with their real base (stacked PRs too); PR-only deltas fetched into a clone; unavailable PRs link to GitHub | `main`, [PR #2](https://github.com/diffplug/pridm/pull/2) |
 | Next 2. Pin and mute | `POST /api/focus/:id`, saved in `~/.pridm/state.json`; buttons on rows and in the delta header; optimistic, undone on failure. Also fixed: a file header outside a category covered its first line | `main`, [PR #4](https://github.com/diffplug/pridm/pull/4) |
-| Next 3. Polish | Expandos for code and markdown; added and deleted files shown whole; no header total; a Refresh button | `fix/polish` |
+| Next 3. Polish | Expandos for code and markdown; added and deleted files shown whole; no header total; a Refresh button | `main`, [PR #5](https://github.com/diffplug/pridm/pull/5) |
 
 ## Next
 
@@ -33,7 +33,7 @@ In order. Each is one branch and one PR, and leaves the app working.
 
 ### 1. Your open PRs (done)
 
-See [Discovery](architecture/discovery.md#2-your-open-prs-not-built-yet).
+See [Discovery](architecture/discovery.md#2-your-open-prs).
 
 - One `gh api graphql` query for `is:pr is:open author:@me`, returning number, title, url, author, draft, `updatedAt`, head and base refs and SHAs, and the repository.
 - Join PRs to local deltas on id (`<origin>:<branch>`). A PR's base wins over the merge-base.
