@@ -67,8 +67,12 @@ async function deltas(): Promise<DeltaList> {
       const d = await read().catch((e: Error) => e.message);
       if (d === null) return null;
       if (typeof d === 'string') {
-        const pr = p.kind === 'pr' ? p.pr : p.pr!;
-        return { delta: unavailableDelta(pr), focus: 'normal', categories: [], unavailable: d };
+        if (p.kind === 'local' && !p.pr) {
+          // A checkout with no PR has no row to say why, so the dashboard warns instead.
+          warnings.push(`Couldn't read ${p.checkout.top}: ${d.trim()}`);
+          return null;
+        }
+        return { delta: unavailableDelta(p.pr!), focus: 'normal', categories: [], unavailable: d };
       }
       next.set(d.delta.id, read);
       return { delta: d.delta, focus: s.focus[d.delta.id] ?? 'normal', categories: categoryStats(d.stats, sectionOrder(d.globs)) };
@@ -195,7 +199,7 @@ class HttpError extends Error {
   }
 }
 
-// `path` is what follows /api: /deltas, /deltas/<id>, /deltas/<id>/<category>
+// `path` is what follows /api, one of the routes at the top of this file.
 // `go` moves the page to a delta, where something can.
 export async function handle(req: IncomingMessage, res: ServerResponse, path: string, go?: (route: Route) => void): Promise<void> {
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
