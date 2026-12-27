@@ -8,7 +8,7 @@
         "@dor-tools/scaffold": "^0.2.0",
         "@mdxeditor/editor": "^4.6.3",
         "@monaco-editor/react": "^4.7.0",
-        "@primer/octicons-react": "^19.43.1",
+        "@primer/octicons-react": "^19.44.0",
         "@primer/primitives": "^11.10.1",
         "diff": "^9.0.0",
         "mdast-util-from-markdown": "^2.1.0",
@@ -344,7 +344,7 @@
 
     "@preact/signals-core": ["@preact/signals-core@1.14.5", "", {}, "sha512-vcRv7Ityz5JVmeiVqIluLFzT/PDS/AlhHUpw3/aUWqcVUs6bDGIPXE/6RSC4evBNWYvnniozg5Syfj33al3gkg=="],
 
-    "@primer/octicons-react": ["@primer/octicons-react@19.43.1", "", { "peerDependencies": { "react": ">=16.3" } }, "sha512-04FQ5Dy8hLVxvI+MHN3fuyt6/OokHSuQSKmPelHTJ0lczcQU1tPak+yBD+eWLOYitHpRcsM9LyneR2sCdIpYQQ=="],
+    "@primer/octicons-react": ["@primer/octicons-react@19.44.0", "", { "peerDependencies": { "react": ">=16.3" } }, "sha512-f0GtRkNOD7y1ZG0jpcQvIIAMkhcIMzyKsgy88pPYTq3TBP6R0tdzURYUyzX0WO5XMPjU5Tvbwpinoji4IVcJng=="],
 
     "@primer/primitives": ["@primer/primitives@11.10.1", "", {}, "sha512-JY18zbxWucJx0xbUlVjYl1fER2jRadMhZPkbHada2fbNicnjdkEWtuoilIPbEYE7qFc+kqWpO8mGoYPyexVbvw=="],
 
