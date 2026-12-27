@@ -3,8 +3,8 @@
 GitHub's Primer design system, because your eyes are already trained on GitHub's diffs.
 
 - **`@primer/primitives`** for colors, spacing, and type as CSS variables, including GitHub's diff colors. Light and dark follow the system setting, or [Dormouse's theme](#dormouses-theme) inside it.
-- **`@primer/octicons-react`** for icons: file, git-branch, PR, terminal.
-- **`@primer/react`** only for a few pieces (`Label`, `CounterLabel`, `Button`, `PageLayout`). Most of the UI is `<details>` sections and editors.
+- **`@primer/octicons-react`** for icons: refresh, pin and mute, fold and unfold, and a PR's state in a review queue (merged, closed, checks, comments).
+- No `@primer/react`. Buttons and badges are plain elements styled in `theme.css` with Primer's variables, and most of the UI is `<details>` sections and editors.
 
 ## One set of diff colors
 
@@ -29,4 +29,4 @@ As a Dor Tool, pridm takes its background, text, lines, links, and buttons from 
 Categories have no colors. Red and green are kept for removed and added, and categories are told apart by their names.
 
 - A category section's header is its name, file count, and +/−.
-- A dashboard row lists each category's +/− as text: `spec +120 −14 · prod +88 −31 · test +40 −2`.
+- A dashboard row lists each category's +/− as text: `spec +1200w −140w · prod +88 −31 · test +40 −2`. A category whose files are all markdown is counted in words.
