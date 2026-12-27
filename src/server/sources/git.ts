@@ -29,7 +29,8 @@ export async function fileStats(range: Range, globs: CategoryGlobs): Promise<Fil
     git(cwd, ['diff', '--name-status', '-z', '-M', ...revs]),
     head ? Promise.resolve(null) : git(cwd, ['diff', '--name-only', '-z', '-M', base, 'HEAD']),
     head ? Promise.resolve('') : git(cwd, ['ls-files', '--others', '--exclude-standard', '-z']),
-    git(cwd, ['diff', '--word-diff=porcelain', '--word-diff-regex=[^[:space:]]+', '-M', '--unified=0', ...revs, '--', '*.md', '*.mdx']),
+    // Explicit prefixes, because a user's diff.noprefix or diff.mnemonicPrefix changes them.
+    git(cwd, ['diff', '--word-diff=porcelain', '--word-diff-regex=[^[:space:]]+', '-M', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/', ...revs, '--', '*.md', '*.mdx']),
   ]);
   const counts = parseNumstat(numstat);
   const committed = committedOut === null ? null : new Set(split(committedOut));
@@ -58,7 +59,7 @@ export async function fileStats(range: Range, globs: CategoryGlobs): Promise<Fil
         path,
         status: 'added',
         category: classify(path),
-        additions: text ? text.split('\n').length : 0,
+        additions: lineCount(text),
         deletions: 0,
         isBinary,
         committed: false,
@@ -89,6 +90,11 @@ export async function fileChange(range: Range, stat: FileStat): Promise<FileChan
 }
 
 // ─── Parsing git's output ────────────────────────────────────
+
+// Lines the way git counts them: a last line without a newline still counts.
+function lineCount(text: string): number {
+  return text.split('\n').length - (text === '' || text.endsWith('\n') ? 1 : 0);
+}
 
 function split(out: string): string[] {
   return out.split('\0').filter((s) => s !== '');
@@ -133,7 +139,8 @@ function parseNumstat(out: string): Map<string, { additions: number; deletions: 
 // `git diff --word-diff=porcelain`: per file, a header ("diff --git", "---",
 // "+++", ...) then hunks whose lines start with " " (same), "-" (removed),
 // "+" (added), or "~" (end of a line). Words are counted the same way the UI
-// counts them, so markdown syntax on its own doesn't count.
+// counts them, so markdown syntax on its own doesn't count. Git ends a header
+// path that contains a space with a tab.
 export function parseWordDiff(out: string): Map<string, WordCounts> {
   const counts = new Map<string, WordCounts>();
   let current: WordCounts | null = null;
@@ -146,9 +153,10 @@ export function parseWordDiff(out: string): Map<string, WordCounts> {
       continue;
     }
     if (inHeader) {
-      if (line.startsWith('--- ')) oldPath = line.slice(4).replace(/^a\//, '');
+      const name = line.slice(4).replace(/\t$/, '');
+      if (line.startsWith('--- ')) oldPath = name.replace(/^a\//, '');
       else if (line.startsWith('+++ ')) {
-        const path = line.slice(4) === '/dev/null' ? oldPath : line.slice(4).replace(/^b\//, '');
+        const path = name === '/dev/null' ? oldPath : name.replace(/^b\//, '');
         current = { added: 0, removed: 0 };
         counts.set(path, current);
       } else if (line.startsWith('@@')) inHeader = false;
