@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CategoryGlobs, FileChange, FileStat, FileStatus, WordCounts } from '../../types.ts';
 import { classifier } from '../../shared/classify.ts';
-import { isMarkdown, languageOf } from '../../shared/language.ts';
+import { isMarkdown, languageOf, MARKDOWN_PATHSPECS } from '../../shared/language.ts';
 import { joinPieces, mergePieces } from '../../shared/mdmerge.ts';
 import { words } from '../../shared/words.ts';
 import { git } from '../exec.ts';
@@ -30,7 +30,7 @@ export async function fileStats(range: Range, globs: CategoryGlobs): Promise<Fil
     head ? Promise.resolve(null) : git(cwd, ['diff', '--name-only', '-z', '-M', base, 'HEAD']),
     head ? Promise.resolve('') : git(cwd, ['ls-files', '--others', '--exclude-standard', '-z']),
     // Explicit prefixes, because a user's diff.noprefix or diff.mnemonicPrefix changes them.
-    git(cwd, ['diff', '--word-diff=porcelain', '--word-diff-regex=[^[:space:]]+', '-M', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/', ...revs, '--', '*.md', '*.mdx']),
+    git(cwd, ['diff', '--word-diff=porcelain', '--word-diff-regex=[^[:space:]]+', '-M', '--unified=0', '--src-prefix=a/', '--dst-prefix=b/', ...revs, '--', ...MARKDOWN_PATHSPECS]),
   ]);
   const counts = parseNumstat(numstat);
   const committed = committedOut === null ? null : new Set(split(committedOut));

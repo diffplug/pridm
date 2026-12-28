@@ -23,3 +23,9 @@ export function languageOf(path: string): string {
 export function isMarkdown(path: string): boolean {
   return languageOf(path) === 'markdown';
 }
+
+// Git pathspecs for the files isMarkdown accepts. Case-insensitive, like
+// languageOf's extension lookup, so `GUIDE.MD` matches too.
+export const MARKDOWN_PATHSPECS = Object.keys(BY_EXTENSION)
+  .filter((ext) => BY_EXTENSION[ext] === 'markdown')
+  .map((ext) => `:(icase)*.${ext}`);

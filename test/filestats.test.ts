@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { fileStats } from '../src/server/sources/git.ts';
 
 // A checkout whose user config changes diff's path prefixes, with an edited
-// markdown file whose name has a space, and two untracked files.
+// markdown file whose name has a space, one with an upper-case extension, and
+// two untracked files.
 let repo: string;
 beforeAll(() => {
   repo = mkdtempSync(join(tmpdir(), 'pridm-filestats-'));
@@ -15,10 +16,12 @@ beforeAll(() => {
   git('config', 'diff.mnemonicPrefix', 'true');
   writeFileSync(join(repo, 'meeting notes.md'), 'hello world\n');
   writeFileSync(join(repo, 'plain.md'), 'one\n');
+  writeFileSync(join(repo, 'GUIDE.MD'), 'one\n');
   git('add', '.');
   git('commit', '-qm', 'one');
   writeFileSync(join(repo, 'meeting notes.md'), 'hello there world\n');
   writeFileSync(join(repo, 'plain.md'), 'one two\n');
+  writeFileSync(join(repo, 'GUIDE.MD'), 'one two\n');
   writeFileSync(join(repo, 'new.txt'), 'a\nb\n');
   writeFileSync(join(repo, 'unterminated.txt'), 'a\nb');
 });
@@ -29,6 +32,7 @@ test('counts match git: words in any markdown name, lines in untracked files', a
   const by = Object.fromEntries(stats.map((s) => [s.path, s]));
   expect(by['meeting notes.md']!.words).toEqual({ added: 1, removed: 0 });
   expect(by['plain.md']!.words).toEqual({ added: 1, removed: 0 });
+  expect(by['GUIDE.MD']!.words).toEqual({ added: 1, removed: 0 });
   expect(by['new.txt']!.additions).toBe(2);
   expect(by['unterminated.txt']!.additions).toBe(2);
 });
