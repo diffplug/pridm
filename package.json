@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@dor-tools/scaffold": "^0.2.0",
-    "@mdxeditor/editor": "^4.6.3",
+    "@mdxeditor/editor": "^4.6.8",
     "@monaco-editor/react": "^4.7.0",
     "@primer/octicons-react": "^19.43.1",
     "@primer/primitives": "^11.10.1",
