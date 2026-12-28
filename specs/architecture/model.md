@@ -22,7 +22,7 @@ interface BulkDelta {
 
   local: LocalCheckout | null;   // path, head commit, uncommitted counts, commits not yet pushed
   pr: PullRequest | null;        // number, url, state, headSha
-  surfaces: SurfaceRef[];        // Dormouse panes working on it (live, never saved)
+  surfaces: SurfaceRef[];        // Dormouse panes working on it (always empty for now)
 
   source: 'local' | 'pr';    // where the diff comes from
 }
@@ -31,10 +31,10 @@ interface BulkDelta {
 ## Decisions
 
 - **The id stays the same when a PR is opened.** It's `<origin>:<branch>`, so a local-only delta and its later PR are the same entry, and focus settings (pinned or muted) carry over.
-- **The origin is the normalized `origin` remote URL:** host and path, with no scheme, user, or `.git`. Both `git@github.com:owner/repo.git` and `https://github.com/owner/repo.git` become `github.com/owner/repo`. A clone with no origin uses `file:<path of the main clone>`. Detached HEAD uses `<origin>@<worktree path>` as its id.
+- **The origin is the normalized `origin` remote URL:** host and path, with no scheme, user, or `.git`. Both `git@github.com:owner/repo.git` and `https://github.com/owner/repo.git` become `github.com/owner/repo`. A clone with no origin uses `file:<path of the main clone>`. Detached HEAD uses `<origin>@<worktree path>` as its id. A PR that isn't in your listing (merged, closed, or someone else's, as opened from a review queue) uses `<origin>#<number>`, since its branch may have been merged more than once. The dashboard doesn't list them, so they have no pin or mute.
 - **The local checkout wins when both exist.** The diff comes from the working tree, so it includes uncommitted edits and commits you haven't pushed. `FileStat.committed` marks changes that exist only on disk. `local.upstream.ahead` says the PR is behind your local branch.
 - **Choosing the base:** if there's a PR, use its base branch. Otherwise use the merge-base with `origin/<default branch>`.
-- **Surfaces are live data.** They're rebuilt from `dor list` on every refresh and never saved.
+- **Surfaces aren't filled in yet.** `surfaces` is always empty while [Dormouse surfaces](../plan.md#dormouse-surfaces) is on hold. Once it's built, it will be rebuilt from `dor list` on every refresh and never saved.
 
 ## Saved state
 

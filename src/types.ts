@@ -16,7 +16,7 @@ interface BulkDelta {
 
   local: LocalCheckout | null;
   pr: PullRequest | null;
-  surfaces: SurfaceRef[];    // live data, rebuilt on every refresh, never saved
+  surfaces: SurfaceRef[];    // always empty until Dormouse surfaces is built (specs/plan.md)
 
   source: 'local' | 'pr';    // where the diff comes from: local if checked out, else the PR head
 }
