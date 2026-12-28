@@ -30,14 +30,14 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@storybook/react-vite": "^11.0.5",
+    "@storybook/react-vite": "^11.1.0",
     "@types/bun": "^1.4.5",
     "@types/mdast": "^4.0.4",
     "@types/picomatch": "^4.0.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
-    "storybook": "^11.0.5",
+    "storybook": "^11.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.6"
   }
