@@ -102,17 +102,22 @@ function ownerName(repo: RepoKey): { host: string; owner: string; name: string }
   return { host, owner, name };
 }
 
-let viewerLogin: Promise<string> | null = null;
+// The signed-in login on each host, looked up once. A failed lookup is dropped so it's retried.
+const viewerLogins = new Map<string, Promise<string>>();
 
-function viewer(host: string): Promise<string> {
-  viewerLogin ??= run('gh', ['api', '--hostname', host, 'user', '-q', '.login'], process.cwd()).then(
-    (s) => s.trim(),
-    (e) => {
-      viewerLogin = null;
-      throw e;
-    },
-  );
-  return viewerLogin;
+export function viewer(host: string, exec: typeof run = run): Promise<string> {
+  let login = viewerLogins.get(host);
+  if (!login) {
+    login = exec('gh', ['api', '--hostname', host, 'user', '-q', '.login'], process.cwd()).then(
+      (s) => s.trim(),
+      (e) => {
+        if (viewerLogins.get(host) === login) viewerLogins.delete(host);
+        throw e;
+      },
+    );
+    viewerLogins.set(host, login);
+  }
+  return login;
 }
 
 interface Node {

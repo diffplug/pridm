@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { done, refusal } from '../src/shared/review.ts';
-import { listQueues, placeIn, queueProblem, readQueue, validRepo, yourReview } from '../src/server/queues.ts';
+import { listQueues, placeIn, queueProblem, readQueue, validRepo, viewer, yourReview } from '../src/server/queues.ts';
 import type { PrStatus, ReviewQueue } from '../src/types.ts';
 
 const HEAD = 'b'.repeat(40);
@@ -116,4 +116,21 @@ test('queues are found by their path, which names the repo', () => {
   expect(readQueue('github.com/o/r')?.repo).toBe('github.com/o/r');
   expect(readQueue('github.com/o/none')).toBeNull();
   expect(() => readQueue('github.com/o/broken')).toThrow("isn't JSON");
+});
+
+test('the signed-in login is looked up per host, and a failed lookup is retried', async () => {
+  const calls: string[] = [];
+  let fail = true;
+  const exec = async (_cmd: string, args: string[]) => {
+    const host = args[args.indexOf('--hostname') + 1];
+    calls.push(host);
+    if (host === 'retry.example' && fail) { fail = false; throw new Error('offline'); }
+    return `${host}-user\n`;
+  };
+  expect(await viewer('one.example', exec)).toBe('one.example-user');
+  expect(await viewer('two.example', exec)).toBe('two.example-user');
+  expect(await viewer('one.example', exec)).toBe('one.example-user');
+  expect(calls).toEqual(['one.example', 'two.example']);
+  await expect(viewer('retry.example', exec)).rejects.toThrow('offline');
+  expect(await viewer('retry.example', exec)).toBe('retry.example-user');
 });
