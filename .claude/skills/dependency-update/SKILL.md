@@ -41,6 +41,7 @@ Open one PR per run for all advisories, unless one needs a migration. When a fix
 
 - **Where a range already admits the release**: `bun update <pkgs>`, which also raises the range in `package.json`. For an exact pin, edit `package.json` and run `bun install`. Never edit `bun.lock` by hand, and never pass `--latest`, which crosses majors.
 - Read the `bun.lock` diff before committing: every changed package must be one you meant to move, or a dependency of one.
+- **Merging `main` into a dependency PR**: resolve `package.json` by hand, keeping the PR's version of every package its body lists, take `main`'s `bun.lock`, then run `bun install`. Re-resolving `main`'s lockfile alone leaves a bump of a package `package.json` does not name at the old version wherever the range still admits it, and CI stays green. Before pushing, check the lockfile diff against `main` moves each listed package to its listed version.
 - **Run `bun run build`, `bun test`, and `bun run build-storybook` yourself**, and give the results in the PR. CI runs only Selfie, so nothing else catches a type error or a failing test.
 - **Selfie compares every story with its approved image.** When a story changes, name it in the PR and say which update changed it. Leave approving it to a maintainer.
 
