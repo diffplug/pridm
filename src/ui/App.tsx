@@ -21,7 +21,10 @@ export function App() {
       ) : route.page === 'queue' ? (
         <QueuePage repo={route.repo} />
       ) : (
+        // Keyed by id, so going to another delta (e.g. by the review bar's previous
+        // and next) starts without this one's diffs, and one still loading can't land there.
         <DeltaPage
+          key={route.id}
           id={route.id}
           open={route.open}
           setOpen={(open) => navigate({ ...route, open }, true)}
@@ -136,8 +139,6 @@ function DeltaPage({ id, open, setOpen, collapsed, onCollapse }: DeltaPageProps)
   const [review] = useLoad(pr ? reviewKey(repo, pr.number) : 'review:none', () => (pr ? api.review(repo, pr.number) : Promise.resolve(null)));
   const [focus, setFocus, focusError] = useFocus();
   const [diffs, setDiffs] = useState<Partial<Record<Category, CategoryDiff>>>({});
-
-  useEffect(() => setDiffs({}), [id]);
 
   // Load the diffs of every open category that isn't loaded yet, including the
   // ones opened by the URL.
