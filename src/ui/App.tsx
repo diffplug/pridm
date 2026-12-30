@@ -58,6 +58,14 @@ function useFocus(): [Record<DeltaId, Focus>, (id: DeltaId, focus: Focus) => voi
   return [overrides, change, error];
 }
 
+// Reloads when you come back to the tab, so the page reflects work done elsewhere.
+function useReloadOnFocus(reload: () => void): void {
+  useEffect(() => {
+    window.addEventListener('focus', reload);
+    return () => window.removeEventListener('focus', reload);
+  });
+}
+
 // The cache key of the dashboard's list. No delta id can equal it: they all contain ':' or '@'.
 const DELTAS = 'deltas';
 
@@ -67,12 +75,7 @@ function DashboardPage({ repo }: { repo?: RepoKey }) {
   const [summaries, reload, busy] = useLoad(DELTAS, api.deltas, { persist: true });
   const [queues] = useLoad('queues', api.queues);
   const [focus, setFocus, focusError] = useFocus();
-  // Refresh when you come back to the tab, so it reflects work done elsewhere.
-  useEffect(() => {
-    const onFocus = () => reload();
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  });
+  useReloadOnFocus(reload);
   const crumbs = repo ? [{ label: repoName(repo) }] : [];
   if (summaries.state === 'loading')
     return (
@@ -195,11 +198,7 @@ const prHref = (repo: RepoKey, number: number) => routeHash({ page: 'delta', id:
 
 function QueuePage({ repo }: { repo: RepoKey }) {
   const [view, reload, busy] = useLoad(`queue:${repo}`, () => api.queue(repo));
-  useEffect(() => {
-    const onFocus = () => reload();
-    window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
-  });
+  useReloadOnFocus(reload);
   const crumbs = [{ label: repoName(repo), href: routeHash({ page: 'dashboard', repo }) }, { label: 'Review queue' }];
   return (
     <>

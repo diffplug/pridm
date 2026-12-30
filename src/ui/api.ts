@@ -4,8 +4,11 @@
 import { useEffect, useState } from 'react';
 import type { Category, CategoryDiff, DeltaId, DeltaList, DeltaOverview, Focus, OpenAnswer, QueueSummary, QueueView, RepoKey, ReviewRequest, ReviewState } from '../types.ts';
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`api/${path}`);
+const get = <T>(path: string) => request<T>(path);
+const post = <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(body) });
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`api/${path}`, init);
   const body = await res.json();
   if (!res.ok) throw new ApiError(body.error ?? `${res.status} ${res.statusText}`);
   return body as T;
@@ -20,25 +23,12 @@ export const api = {
   deltas: () => get<DeltaList>('deltas'),
   overview: (deltaId: DeltaId) => get<DeltaOverview>(`deltas/${id(deltaId)}`),
   diff: (deltaId: DeltaId, category: Category) => get<CategoryDiff>(`deltas/${id(deltaId)}/${encodeURIComponent(category)}`),
-  setFocus: async (deltaId: DeltaId, focus: Focus) => {
-    const res = await fetch(`api/focus/${id(deltaId)}`, { method: 'POST', body: JSON.stringify({ focus }) });
-    if (!res.ok) throw new Error((await res.json()).error ?? res.statusText);
-  },
+  setFocus: (deltaId: DeltaId, focus: Focus) => post<unknown>(`focus/${id(deltaId)}`, { focus }),
   queues: () => get<QueueSummary[]>('queues'),
   queue: (repo: RepoKey) => get<QueueView>(`queues/${encodeURIComponent(repo)}`),
   review: (repo: RepoKey, number: number) => get<ReviewState>(`review/${encodeURIComponent(repo)}/${number}`),
-  act: async (repo: RepoKey, number: number, request: ReviewRequest): Promise<ReviewState> => {
-    const res = await fetch(`api/review/${encodeURIComponent(repo)}/${number}`, { method: 'POST', body: JSON.stringify(request) });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error ?? res.statusText);
-    return body as ReviewState;
-  },
-  openPr: async (deltaId: DeltaId, preview: boolean): Promise<OpenAnswer> => {
-    const res = await fetch('api/open', { method: 'POST', body: JSON.stringify({ id: deltaId, preview }) });
-    const body = await res.json();
-    if (!res.ok) throw new Error(body.error ?? res.statusText);
-    return body as OpenAnswer;
-  },
+  act: (repo: RepoKey, number: number, review: ReviewRequest) => post<ReviewState>(`review/${encodeURIComponent(repo)}/${number}`, review),
+  openPr: (deltaId: DeltaId, preview: boolean) => post<OpenAnswer>('open', { id: deltaId, preview }),
 };
 
 export type Loaded<T> = { state: 'loading' } | { state: 'error'; error: string } | { state: 'done'; value: T };
